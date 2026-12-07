@@ -582,7 +582,8 @@
     return Promise.all(データ.map(([k, b]) => new Promise((ok, ng) => ac.decodeAudioData(b.slice(0), (x) => ok([k, x]), ng))))
       .then((並び) => { const o = {}; 並び.forEach(([k, x]) => { o[k] = x; }); return o; });
   }
-  function 当確音(止まる, 触った) {
+  // 操作 が true（スロット）のときは、太鼓だけ鳴らし始めて { 止め(), 確定(), 止める() } を返す。止まる・確定の時刻はスロットが決める
+  function 当確音(止まる, 触った, 操作) {
     止まる = 止まる || [0.9, 1.3, 2.05];
     if (待ちを消す) 待ちを消す();
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -610,16 +611,11 @@
             s.start(t0 + 始); s.stop(t0 + 終わり + 0.02);
           } else s.start(t0 + 始);
         };
-        const 最後 = 止まる[止まる.length - 1];
-        鳴る('太鼓', 0, 0.8, 最後);
-        止まる.forEach((x) => 鳴る('止め', x, 1));
         // 確定はキュインキュインキュイン（2026-11-15 ユーザーの指示）。パチスロの告知音のような電子音なので、その場で作る
-        const 確定 = 最後 + 0.15;
         const こだま = ac.createDelay(0.5), 返し = ac.createGain(), こだま出口 = ac.createGain();
         こだま.delayTime.value = 0.11; 返し.gain.value = 0.32; こだま出口.gain.value = 0.45;
         こだま.connect(返し); 返し.connect(こだま); こだま.connect(こだま出口); こだま出口.connect(出口);
-        const キュイン = (始) => {
-          const t = t0 + 始;
+        const キュイン = (t) => {
           const 束 = ac.createGain(), 色 = ac.createBiquadFilter();
           色.type = 'lowpass'; 色.Q.value = 6;
           色.frequency.setValueAtTime(900, t);
@@ -645,11 +641,40 @@
             o.start(t); o.stop(t + 0.45);
           });
         };
-        [0, 0.23, 0.46, 0.69, 0.92].forEach((x) => キュイン(確定 + x));   // 0.23秒おきに5回（2026-11-15「キュインの間隔を半分にして」「重ならせたい」「キュインを2回増やして」：1回は0.42秒のままで重ねる）
-        const お金 = 確定 + 1.45;
-        鳴る('お金', お金, 0.9);
-        const 全部 = お金 + 音.お金.duration + 0.5;
-        setTimeout(() => { try { ac.close(); } catch (e) { /* 閉じ済み */ } }, 全部 * 1000);
+        // 確定の音（始＝t0 からの秒）。キュインを0.23秒おきに5回（2026-11-15「キュインの間隔を半分にして」「重ならせたい」「キュインを2回増やして」：1回は0.42秒のままで重ねる）→ お金
+        const 確定の音 = (始) => {
+          [0, 0.23, 0.46, 0.69, 0.92].forEach((x) => キュイン(t0 + 始 + x));
+          const お金 = 始 + 1.45;
+          鳴る('お金', お金, 0.9);
+          const 全部 = お金 + 音.お金.duration + 0.5 - (ac.currentTime - t0);
+          setTimeout(() => { try { ac.close(); } catch (e) { /* 閉じ済み */ } }, 全部 * 1000);
+        };
+        const 今 = () => ac.currentTime - t0 + 0.01;   // いまの時刻（t0 からの秒）
+        if (操作) {
+          // 太鼓は止めるまで繰り返す
+          const 太鼓 = ac.createBufferSource(), 太鼓の音量 = ac.createGain();
+          太鼓.buffer = 音.太鼓; 太鼓.loop = true; 太鼓の音量.gain.value = 0.8;
+          太鼓.connect(太鼓の音量); 太鼓の音量.connect(出口);
+          太鼓.start(t0);
+          let 済んだ = false;
+          const 太鼓を止める = () => {
+            const t = ac.currentTime;
+            太鼓の音量.gain.setValueAtTime(0.8, t);
+            太鼓の音量.gain.linearRampToValueAtTime(0.0001, t + 0.08);
+            try { 太鼓.stop(t + 0.1); } catch (e) { /* 止め済み */ }
+          };
+          並べた({
+            遅れ: (performance.now() - 待ち始め) / 1000,
+            止め: () => { if (!済んだ) 鳴る('止め', 今(), 1); },
+            確定: () => { if (済んだ) return; 済んだ = true; 太鼓を止める(); 確定の音(今() + 0.15); },
+            止める: () => { if (済んだ) return; 済んだ = true; 太鼓を止める(); setTimeout(() => { try { ac.close(); } catch (e) { /* 閉じ済み */ } }, 300); },
+          });
+          return;
+        }
+        const 最後 = 止まる[止まる.length - 1];
+        鳴る('太鼓', 0, 0.8, 最後);
+        止まる.forEach((x) => 鳴る('止め', x, 1));
+        確定の音(最後 + 0.15);
         並べた((performance.now() - 待ち始め) / 1000);
       }).catch(() => { 並べた(0); try { ac.close(); } catch (e) { /* 閉じ済み */ } });
     };
@@ -735,6 +760,7 @@
         '<div class="sjm-msg" aria-live="polite"></div>' +
         '<div class="sjm-lamps" aria-hidden="true">' + '<i></i>'.repeat(14) + '</div>' +
       '</div>' +
+      '<div class="sjm-skip" aria-hidden="true">タップで1人ずつ止める</div>' +
       '<div class="sjm-close">触って閉じる</div>';
     台.style.setProperty('--row', 行 + 'px');
     document.body.appendChild(台);
@@ -752,12 +778,64 @@
     const メッセージ = 台.querySelector('.sjm-msg');
     メッセージ.textContent = 'まもなく回転…';
     // 音を読み終えてから回す（止まる音と見た目をそろえる）。読めなくても2秒で回す
+    // 音.止め()・音.確定() は、リールが止まったとき・確定したときに鳴らす（タップで飛ばしても音が合う。2026-12-08）
+    const 無音 = { 止め() {}, 確定() {}, 止める() {} };
+    let 音 = 無音;
     let 回した = false;
+    const 動きたち = [];
+    let 次 = 0;   // 次に止まるリール
+    const 確定する = () => {
+      if (台.classList.contains('win')) return;
+      台.classList.add('win');
+      音.確定();
+      スロットを見たにする(x.date);
+      動きたち.forEach((a) => { try { a.finish(); } catch (e) { /* 終わり済み */ } });
+      台.classList.remove('reach');
+      メッセージ.textContent = '';
+      // 3Dの「掃除」「確定」（2026-11-15）：掃除は左手前→右奥→中央の左、確定は右手前→左奥→中央の右に収まる
+      const 大字 = document.createElement('div');
+      大字.className = 'sjm-big';
+      大字.setAttribute('role', 'status');
+      大字.setAttribute('aria-label', '掃除 確定');
+      大字.innerHTML = '<span class="sjm-w sjm-w1" aria-hidden="true">掃除</span><span class="sjm-w sjm-w2" aria-hidden="true">確定</span>';
+      台.appendChild(大字);
+      const 紙 = document.createElement('div');
+      紙.className = 'sjm-confetti';
+      紙.setAttribute('aria-hidden', 'true');
+      let h = '';
+      for (let k = 0; k < 60; k++) {
+        h += '<i style="left:' + (Math.random() * 100) + '%;--d:' + (1.6 + Math.random() * 1.6).toFixed(2) + 's;--w:' + (Math.random() * 1.2).toFixed(2) +
+          's;--c:' + ['#ff004c', '#ffd400', '#00c853', '#00b0ff', '#7c4dff', '#ff9900'][k % 6] + ';--r:' + Math.round(Math.random() * 360) + 'deg"></i>';
+      }
+      紙.innerHTML = h;
+      台.appendChild(紙);
+    };
+    // タップで、次に止まるリールを1本その場で止める（2026-12-08 ユーザーの指示：1人分ずつ飛ばせるように）
+    // リールが止まったとき（回り終わった・タップで止めた）。onfinish は遅れて来ることがあるので、タップのときはその場で呼ぶ。2回目は何もしない
+    const 止まった = (i) => {
+      const 帯 = 台.querySelectorAll('.sjm-strip')[i];
+      if (!帯 || 帯.parentNode.classList.contains('stop')) return;
+      帯.classList.remove('spin');
+      帯.parentNode.classList.add('stop');
+      次 = Math.max(次, i + 1);
+      if (台.classList.contains('win')) return;
+      音.止め();
+      if (i === n - 1) { 台.classList.remove('spinning'); setTimeout(確定する, 150); return; }   // 最後の1本が止まったら確定
+      メッセージ.innerHTML = '<span class="sjm-one">' + esc(当たり[i]) + ' 決定！</span>';   // 1人ずつ「〇〇 決定！」
+      台.classList.remove('reach');
+      if (i === n - 2) setTimeout(() => { if (!台.classList.contains('win') && 次 === n - 1) { メッセージ.textContent = 'リーチ！'; 台.classList.add('reach'); } }, 900);
+    };
+    const 飛ばす = () => {
+      if (!回した || 台.classList.contains('win') || 次 >= n) return;
+      const i = 次;
+      try { 動きたち[i].finish(); } catch (e) { /* 終わり済み */ }
+      止まった(i);
+    };
     const 回し始める = () => {
       if (回した) return;
       回した = true;
+      台.classList.add('spinning');
       メッセージ.textContent = '回転中…';
-      const 動きたち = [];
       台.querySelectorAll('.sjm-strip').forEach((帯, i) => {
         const 数 = 帯.children.length;
         const 始め = -(数 - 3) * 行;   // ここから下へ動かし、0 で当たりが真ん中の段に来る（上から下への回転。2026-11-15）
@@ -770,43 +848,18 @@
           { transform: 'translateY(0)' },
         ], { duration: ms, easing: 'linear', fill: 'forwards' });
         動きたち.push(動き);
-        動き.onfinish = () => {
-          帯.classList.remove('spin');
-          帯.parentNode.classList.add('stop');
-          if (!台.classList.contains('win') && i < n - 1) {   // 1人ずつ「〇〇 決定！」
-            メッセージ.innerHTML = '<span class="sjm-one">' + esc(当たり[i]) + ' 決定！</span>';
-            台.classList.remove('reach');
-            if (i === n - 2) setTimeout(() => { if (!台.classList.contains('win')) { メッセージ.textContent = 'リーチ！'; 台.classList.add('reach'); } }, 900);
-          }
-        };
+        動き.onfinish = () => 止まった(i);
       });
       if (n === 1) setTimeout(() => { if (!台.classList.contains('win')) { メッセージ.textContent = 'リーチ！'; 台.classList.add('reach'); } }, 1400);
-      setTimeout(() => {
-        台.classList.add('win');
-        スロットを見たにする(x.date);
-        動きたち.forEach((a) => { try { a.finish(); } catch (e) { /* 終わり済み */ } });
-        台.classList.remove('reach');
-        メッセージ.textContent = '';
-        // 3Dの「掃除」「確定」（2026-11-15）：掃除は左手前→右奥→中央の左、確定は右手前→左奥→中央の右に収まる
-        const 大字 = document.createElement('div');
-        大字.className = 'sjm-big';
-        大字.setAttribute('role', 'status');
-        大字.setAttribute('aria-label', '掃除 確定');
-        大字.innerHTML = '<span class="sjm-w sjm-w1" aria-hidden="true">掃除</span><span class="sjm-w sjm-w2" aria-hidden="true">確定</span>';
-        台.appendChild(大字);
-        const 紙 = document.createElement('div');
-        紙.className = 'sjm-confetti';
-        紙.setAttribute('aria-hidden', 'true');
-        let h = '';
-        for (let k = 0; k < 60; k++) {
-          h += '<i style="left:' + (Math.random() * 100) + '%;--d:' + (1.6 + Math.random() * 1.6).toFixed(2) + 's;--w:' + (Math.random() * 1.2).toFixed(2) +
-            's;--c:' + ['#ff004c', '#ffd400', '#00c853', '#00b0ff', '#7c4dff', '#ff9900'][k % 6] + ';--r:' + Math.round(Math.random() * 360) + 'deg"></i>';
-        }
-        紙.innerHTML = h;
-        台.appendChild(紙);
-      }, 最後 * 1000 + 150);
     };
-    当確音(止まる, true).then(回し始める, 回し始める);
+    const 音が来た = (c) => {
+      if (c && typeof c === 'object') {
+        if (台.classList.contains('win') || !document.body.contains(台)) c.止める();   // 回り終わってから届いた音は鳴らさない
+        else 音 = c;
+      }
+      回し始める();
+    };
+    当確音(止まる, true, true).then(音が来た, () => 回し始める());
     setTimeout(回し始める, 2000);
 
     // 回り終わってから触ると閉じる（回っている間は閉じない）
@@ -816,8 +869,11 @@
       document.documentElement.classList.remove('sjm-open');
       setTimeout(() => { 台.remove(); 回し中 = false; if (前の馬配) 馬配を出す(前の馬配[0], 前の馬配[1]); }, 300);
     };
-    台.addEventListener('click', 閉じる);
-    const キー = (e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { 閉じる(); if (!document.body.contains(台) || 台.classList.contains('bye')) document.removeEventListener('keydown', キー); } };
+    台.addEventListener('click', () => { if (台.classList.contains('win')) 閉じる(); else 飛ばす(); });
+    const キー = (e) => {
+      if (!台.classList.contains('win') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); 飛ばす(); return; }
+      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { 閉じる(); if (!document.body.contains(台) || 台.classList.contains('bye')) document.removeEventListener('keydown', キー); }
+    };
     document.addEventListener('keydown', キー);
   }
 
