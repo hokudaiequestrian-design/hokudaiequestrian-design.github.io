@@ -1671,6 +1671,9 @@ function 描く() {
       ? '<span class="np-banner" style="border-left-color:var(--accent);">毎週' + この曜 + '曜は朝練なしですが、この日は朝練あり</span><button type="button" class="secondary small" data-np="' + D.date + '" data-on="1">朝練なしに戻す</button>'
     : なし.この日 === '日付'
       ? '<span class="np-banner">この日は朝練なし</span><button type="button" class="secondary small" data-np="' + D.date + '" data-on="0">朝練があった日に戻す</button>'
+    // 馬配を確定しなかった過ぎた日は、自動で馬休（朝練なし）（2026-12-08 ユーザーの指示）
+    : なし.この日 === '馬配なし'
+      ? '<span class="np-banner">この日は馬配が出ていないので馬休（朝練なし）</span><button type="button" class="secondary small" data-np="' + D.date + '" data-on="0">この日は朝練があった（この日だけ解除）</button>'
       : '<button type="button" class="secondary small" data-np="' + D.date + '" data-on="1">この日を朝練なしにする</button>';
   // 集合時間（2026-10-21 ユーザーの指示）。次の日のぶんを選ぶ。選ばなければ前の日と同じ。体調不良の締め切りはその15分前
   const 集 = D.集合時間 || { この日: '5:30', 次の日: '5:30', 次の日を決めてある: false };
