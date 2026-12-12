@@ -1028,6 +1028,10 @@ header.appbar.asa { background: var(--ink); }
 .mudan-pick .mk.ichi { color: var(--warning); border-color: var(--warning); background: var(--warning-soft); }
 .mudan-pick .mk.late { color: var(--accent-dark); border-color: var(--accent); background: var(--accent-soft); }
 .mudan-pick .mk.horse { color: var(--accent-dark); border-color: var(--accent); }
+/* 休み・無断の人も表に残す（2026-12-12 ユーザーの指示：表にいない人がいた）。灰色で、チェックはできない */
+.mudan-pick label.off { cursor: default; background: var(--paper); color: var(--muted); border-style: dashed; }
+.mudan-pick label.off:hover { background: var(--paper); }
+.mudan-pick .mk.off { color: var(--danger-dark); border-color: var(--danger); background: var(--paper); }
 .mudan-pick .pk-ctl { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--space-sm); padding: 2px var(--space-xs) 0; font-size: var(--text-xs); }
 .mudan-pick .pk-ctl label { min-height: 28px; padding: 0; background: none; border: 0; }
 .mudan-pick .pk-ctl label input { width: 16px; height: 16px; }
@@ -1742,7 +1746,8 @@ function 描く() {
   チェック欄を描く();
 }
 
-// 来ていない人・一限・乗らない人：学年ごとの横4列のチェックリスト（2026-10-21 ユーザーの指示）。休み・もう無断の人は出さない。4年以上は4列目。要注意は赤枠
+// 来ていない人・一限・乗らない人：学年ごとの横4列のチェックリスト（2026-10-21 ユーザーの指示）。4年以上は4列目。要注意は赤枠
+// 休み（バイトも）・もう無断の人も、灰色で「有給」「バイト」「無断」などの印を付けて出す（チェックはできない。2026-12-12 ユーザーの指示：今日の木村みたいに表にいない人がいる）
 // （2026-11-04 ユーザーの指示：一限・乗らない・毎日乗らない・遅刻・4年以上の「朝練に来る」・固定馬もここに出す）。
 // 印や固定馬は馬配の返り U から読むので、U・編 が変わったとき（馬配を描く）にも描き直す
 function チェック欄を描く() {
@@ -1753,7 +1758,11 @@ function チェック欄を描く() {
   (D.休んでいる人 || []).forEach((id) => { 休む人[id] = true; });
   const 遅刻の人 = {};
   (D.遅刻 || []).forEach((x) => { 遅刻の人[x.memberId] = true; });
-  const 候補 = D.members.filter((m) => !無断の人[m.id] && !休む人[m.id]);
+  const 候補 = D.members.filter((m) => !無断の人[m.id] && !休む人[m.id]);   // チェックできる人
+  const 休みの印 = {};   // 部員ID → 印の字。朝に出す休み（有給・季節・体調不良）は種類、ほか（バイト）はバイト
+  (D.休んでいる人 || []).forEach((id) => { 休みの印[id] = 'バイト'; });
+  (D.休み || []).forEach((l) => { 休みの印[l.memberId] = ({ 有給休暇: '有給', 季節休み: '季節休み', 体調不良: '体調不良' })[l.kind] || l.kind; });
+  const 外す = (id) => 無断の人[id] ? '無断' : 休む人[id] ? (休みの印[id] || '休み') : '';
   const 注意 = {};
   D.要注意.forEach((x) => { 注意[x.memberId] = true; });
   Object.keys(チェック).forEach((id) => { if (!候補.some((m) => m.id === id)) delete チェック[id]; });
@@ -1761,7 +1770,7 @@ function チェック欄を描く() {
   if (馬配あり) U.members.forEach((m) => { 馬配の部員[m.id] = m; });
   const 使う馬 = 馬配あり ? U.horses.filter((h) => h.active !== false) : [];
   const 列 = [1, 2, 3, 4].map((g) => {
-    const 人 = 候補.filter((m) => (g === 4 ? (m.grade || 4) >= 4 : m.grade === g));
+    const 人 = D.members.filter((m) => (g === 4 ? (m.grade || 4) >= 4 : m.grade === g));
     return '<div class="col"><h3>' + (g === 4 ? '4年以上' : g + '年') + '（' + 人.length + '）</h3><div class="list">' +
       (人.map((m) => {
         const u = 馬配の部員[m.id];
@@ -1778,6 +1787,11 @@ function チェック欄を描く() {
             '<select data-fixed="' + esc(m.id) + '" aria-label="' + esc(m.name) + ' の固定馬"><option value="">固定馬なし</option>' +
               使う馬.concat(u.固定馬 && !使う馬.some((h) => h.id === u.固定馬) && 馬で(u.固定馬) ? [馬で(u.固定馬)] : [])
                 .map((h) => '<option value="' + esc(h.id) + '"' + (u.固定馬 === h.id ? ' selected' : '') + '>' + esc(h.name) + '</option>').join('') + '</select>' : '');
+        const 外 = 外す(m.id);
+        if (外) {
+          return '<div class="pk"><label class="off" title="' + esc(外) + 'なのでチェックできません">' +
+            '<input type="checkbox" disabled aria-label="' + esc(m.name) + '（' + esc(外) + '）">' + esc(m.name) + '<span class="mk off">' + esc(外) + '</span></label></div>';
+        }
         return '<div class="pk"><label class="' + (注意[m.id] ? 'caution' : '') + (チェック[m.id] ? ' on' : '') + '">' +
           '<input type="checkbox" data-pick="' + esc(m.id) + '"' + (チェック[m.id] ? ' checked' : '') + '>' + esc(m.name) + 印 +
           (注意[m.id] ? '<span class="ct">要注意</span>' : '') + '</label>' +
