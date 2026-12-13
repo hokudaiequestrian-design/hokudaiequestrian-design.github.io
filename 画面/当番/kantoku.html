@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<!--
+  監督用ページ（2026-12-13 ユーザーの指示）。
+  「当日の馬配・チーフ（馬ごとのチーフとチーフが決めた馬休）・カレンダー・大会の出場（大会ごとの出場者と馬）・人員表・部員表」を見る。
+  アイコンは大きめの四角、文字は少なく。パスワード無し（リンクを知っている人が見る）。見るだけで、何も変えられない。
+  build.js の 監督を作る() が、APIのURLと頭の部品（検索避け・アイコン・manifest）を差し替えて docs/kantoku.html に出す。
+  スマホで見る前提なので、ほかのページ（幅980で縮める）と違って端末の幅で並べる。
+-->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+__頭__
+<title>監督用｜北大馬術部</title>
+<style>
+:root {
+  --ac: #2b58b1; --ac-dark: #1d3f85; --ac-soft: #e8eefb;
+  --ink: #1d2433; --muted: #6a7385; --rule: #dde2ec; --paper: #f4f6fa; --card: #fff;
+  --warn: #b26a00; --warn-soft: #fff4e0; --ok: #1f7a4a; --ok-soft: #e4f5ec; --red: #c23b3b; --red-soft: #fdecec;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color: var(--ink); background: var(--paper); font-size: 17px; line-height: 1.5; }
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; background: var(--ac); color: #fff; padding: 12px 16px; min-height: 56px; }
+header h1 { margin: 0; font-size: 20px; flex: 1; }
+header button { font: inherit; font-size: 17px; font-weight: 700; color: var(--ac); background: #fff; border: 0; border-radius: 999px; padding: 8px 16px; min-height: 44px; cursor: pointer; }
+header button[hidden] { display: none; }
+main { max-width: 720px; margin: 0 auto; padding: 16px; }
+
+/* ----- アイコンの四角 ----- */
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+@media (min-width: 560px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
+.tile { aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: var(--card); color: var(--ink); text-decoration: none; border: 2px solid var(--rule); border-radius: 22px;
+  box-shadow: 0 2px 6px rgba(20, 30, 60, .08); font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; padding: 8px; -webkit-tap-highlight-color: transparent; }
+.tile:active { transform: scale(.97); background: var(--ac-soft); }
+.tile .ic { font-size: 56px; line-height: 1; }
+.tile.today { border-color: var(--ac); }
+
+/* ----- 中身 ----- */
+.view[hidden] { display: none; }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 16px; padding: 14px 16px; margin: 0 0 14px; }
+.card h2 { margin: 0 0 10px; font-size: 20px; }
+.card h3 { margin: 14px 0 6px; font-size: 16px; color: var(--muted); }
+.card h3:first-of-type { margin-top: 0; }
+.muted { color: var(--muted); }
+.note { color: var(--muted); text-align: center; padding: 28px 8px; }
+.err { color: var(--red); background: var(--red-soft); border-radius: 12px; padding: 12px; }
+
+/* 馬配：馬と乗る人 */
+.rides { list-style: none; margin: 0; padding: 0; }
+.rides li { display: flex; gap: 12px; padding: 8px 0; border-top: 1px solid var(--rule); align-items: baseline; }
+.rides li:first-child { border-top: 0; }
+.rides .h { font-weight: 700; min-width: 6.5em; }
+.rides .p { flex: 1; }
+.time { display: inline-block; font-size: 14px; font-weight: 700; color: var(--ac-dark); background: var(--ac-soft); border-radius: 999px; padding: 1px 10px; margin-left: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-block; background: var(--paper); border: 1px solid var(--rule); border-radius: 999px; padding: 3px 12px; font-size: 16px; }
+.att { display: flex; gap: 10px; padding: 6px 0; border-top: 1px solid var(--rule); }
+.att:first-child { border-top: 0; }
+.att .k { min-width: 4.5em; color: var(--muted); font-size: 15px; }
+
+/* 表 */
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 6px; border-top: 1px solid var(--rule); vertical-align: top; }
+tr:first-child th, tr:first-child td { border-top: 0; }
+th { font-weight: 700; white-space: nowrap; }
+.tag { display: inline-block; font-size: 13px; font-weight: 700; border-radius: 6px; padding: 0 6px; margin-left: 6px; }
+.tag.wait { color: var(--warn); background: var(--warn-soft); }
+.tag.ok { color: var(--ok); background: var(--ok-soft); }
+.horse { color: var(--red); font-weight: 700; }
+.day { white-space: nowrap; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+  <button type="button" id="back" hidden>← もどる</button>
+  <h1 id="ttl">監督用</h1>
+</header>
+<main>
+  <!-- いちばん上：アイコンの四角 -->
+  <section class="view" id="v-home">
+    <div class="tiles">
+      <button type="button" class="tile today" data-go="umahai"><span class="ic">🐴</span>今日の馬配</button>
+      <button type="button" class="tile" data-go="chief"><span class="ic">🧑‍🌾</span>チーフ</button>
+      <a class="tile" href="calendar.html" data-out="1"><span class="ic">📅</span>カレンダー</a>
+      <button type="button" class="tile" data-go="taikai"><span class="ic">🏆</span>大会の出場</button>
+      <a class="tile" href="taikai-hyou.html" data-out="1"><span class="ic">📋</span>人員表</a>
+      <button type="button" class="tile" data-go="buin"><span class="ic">👥</span>部員表</button>
+    </div>
+  </section>
+  <section class="view" id="v-umahai" hidden></section>
+  <section class="view" id="v-chief" hidden></section>
+  <section class="view" id="v-taikai" hidden></section>
+  <section class="view" id="v-buin" hidden></section>
+</main>
+<script>
+const 当番API = '__当番API__';
+const 人員表API = '__人員表API__';
+const 題 = { home: '監督用', umahai: '今日の馬配', chief: 'チーフ', taikai: '大会の出場', buin: '部員表' };
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function 呼ぶ(api, fn) {
+  return fetch(api, {
+    method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+    body: JSON.stringify({ fn: fn, args: [] }),
+  }).then((res) => {
+    if (!res.ok) throw new Error('つながりませんでした（' + res.status + '）');
+    return res.json();
+  }).then((r) => {
+    if (!r.ok) throw new Error(r.error || 'うまく読めませんでした');
+    return r.value;
+  });
+}
+const 曜 = ['日', '月', '火', '水', '木', '金', '土'];
+function 日の字(d) {
+  const p = String(d || '').split('-').map(Number);
+  if (p.length < 3 || !p[0]) return '';
+  return p[1] + '/' + p[2] + '（' + 曜[new Date(p[0], p[1] - 1, p[2]).getDay()] + '）';
+}
+const 人たち = (a) => (a && a.length) ? '<div class="chips">' + a.map((n) => '<span class="chip">' + esc(n) + '</span>').join('') + '</div>' : '<span class="muted">なし</span>';
+const 読み中 = '<p class="note">読み込み中…</p>';
+const 失敗 = (e) => '<p class="err">' + esc(e.message || e) + '<br>電波の良いところで、もう一度開いてください。</p>';
+
+// ----- 読む（1回読んだら覚えておく。開くたびに読み直す） -----
+let 当番の中身 = null, 大会の中身 = null;
+const 当番を読む = () => (当番の中身 = 当番の中身 || 呼ぶ(当番API, 'kantokuLoad').catch((e) => { 当番の中身 = null; throw e; }));
+const 大会を読む = () => (大会の中身 = 大会の中身 || 呼ぶ(人員表API, 'kantokuEntries').catch((e) => { 大会の中身 = null; throw e; }));
+
+// ----- 今日の馬配（確定したものだけ。今日と明日） -----
+function 馬配を描く(k) {
+  if (!k.馬配.length) return '<p class="note">今日の馬配は、まだ決まっていません。</p>';
+  return k.馬配.map((x) => {
+    const 枠 = (名, 並び, 時) => 並び.length ? '<h3>' + 名 + (時 ? '<span class="time">' + esc(時) + '</span>' : '') + '</h3>' +
+      '<ul class="rides">' + 並び.map((r) => '<li><span class="h">' + esc(r.馬) + '</span><span class="p">' + esc(r.人.join('・') || '—') + '</span></li>').join('') + '</ul>' : '';
+    const 出席 = (x.出席 || []).filter((a) => a.人.length);
+    return '<div class="card"><h2>' + (x.date === k.今日 ? '今日 ' : '明日 ') + 日の字(x.date) + '</h2>' +
+      枠('前半', x.前 || [], x.時刻 && x.時刻.前) + 枠('後半', x.後 || [], x.時刻 && x.時刻.後) +
+      ((x.馬休 || []).length ? '<h3>馬休</h3><ul class="rides">' + x.馬休.map((r) => '<li><span class="h">' + esc(r.馬) + '</span><span class="p">' + (r.人 ? '手入れ ' + esc(r.人) : '') + '</span></li>').join('') + '</ul>' : '') +
+      ((x.掃除 || []).length ? '<h3>掃除' + (x.掃除場所 ? '<span class="muted">（' + esc(x.掃除場所) + '）</span>' : '') + '</h3>' + 人たち(x.掃除) : '') +
+      (出席.length ? '<h3>出席</h3>' + 出席.map((a) => '<div class="att"><span class="k">' + esc(a.欄) + '</span>' + 人たち(a.人) + '</div>').join('') : '') +
+      '</div>';
+  }).join('');
+}
+
+// ----- チーフ：馬ごとのチーフと、チーフが決めた馬休 -----
+function チーフを描く(k) {
+  const 表 = '<div class="card"><h2>馬とチーフ</h2><table>' +
+    k.チーフ.map((r) => '<tr><th>' + esc(r.馬) + '</th><td>' + (r.チーフ ? esc(r.チーフ) : '<span class="muted">—</span>') + '</td></tr>').join('') +
+    '</table></div>';
+  const 休 = '<div class="card"><h2>チーフが決めた馬休</h2>' + (k.馬休.length
+    ? '<table>' + k.馬休.map((r) => '<tr><td class="day">' + 日の字(r.date) + '</td><th>' + esc(r.馬) +
+        (r.決定 ? '' : '<span class="tag wait">申請中</span>') + '</th><td class="muted">' + esc(r.チーフ) + '</td></tr>').join('') + '</table>'
+    : '<p class="note">これからの馬休はありません。</p>') + '</div>';
+  return 表 + 休;
+}
+
+// ----- 大会の出場：大会ごとに、競技ごとの 人と馬 -----
+function 大会を描く(list) {
+  if (!list.length) return '<p class="note">これからの大会はありません。</p>';
+  return list.map((ev) => {
+    const 期間 = ev.startDate ? 日の字(ev.startDate) + (ev.endDate && ev.endDate !== ev.startDate ? '〜' + 日の字(ev.endDate) : '') : '';
+    return '<div class="card"><h2>' + esc(ev.name) + (期間 ? ' <span class="muted" style="font-size:15px;">' + 期間 + '</span>' : '') + '</h2>' +
+      (ev.競技.length ? ev.競技.map((c) => '<h3>' + esc(c.name) + (c.date ? ' ' + 日の字(c.date) : '') + '</h3><table>' +
+        c.出場.map((x) => '<tr><td>' + esc(x.人) + '</td><td class="horse">' + esc(x.馬 || '') + '</td></tr>').join('') + '</table>').join('')
+        : '<p class="muted" style="margin:0;">出場はまだ決まっていません。</p>') +
+      '</div>';
+  }).join('');
+}
+
+// ----- 部員表：学年ごと -----
+function 部員を描く(k) {
+  const 組 = {};
+  k.部員.forEach((m) => { const g = m.grade || 0; (組[g] = 組[g] || []).push(m.name); });
+  const 学年たち = Object.keys(組).map(Number).sort((a, b) => (a || 99) - (b || 99));
+  return '<div class="card"><h2>全員 <span class="muted" style="font-size:15px;">' + k.部員.length + '人</span></h2></div>' +
+    学年たち.map((g) => '<div class="card"><h2>' + (g ? g + '年' : '学年なし') + ' <span class="muted" style="font-size:15px;">' + 組[g].length + '人</span></h2>' + 人たち(組[g]) + '</div>').join('');
+}
+
+const 描き方 = {
+  umahai: () => 当番を読む().then(馬配を描く),
+  chief: () => 当番を読む().then(チーフを描く),
+  taikai: () => 大会を読む().then(大会を描く),
+  buin: () => 当番を読む().then(部員を描く),
+};
+
+// ----- 画面の切り替え（#umahai など。スマホの戻るでも、いちばん上に戻れる） -----
+function 見せる() {
+  const 名 = (location.hash || '').slice(1);
+  const どれ = 描き方[名] ? 名 : 'home';
+  document.querySelectorAll('.view').forEach((v) => { v.hidden = v.id !== 'v-' + どれ; });
+  document.getElementById('ttl').textContent = 題[どれ];
+  document.getElementById('back').hidden = どれ === 'home';
+  window.scrollTo(0, 0);
+  if (どれ === 'home') return;
+  const 箱 = document.getElementById('v-' + どれ);
+  箱.innerHTML = 読み中;
+  描き方[どれ]().then((h) => { if ((location.hash || '').slice(1) === どれ) 箱.innerHTML = h; }, (e) => { 箱.innerHTML = 失敗(e); });
+}
+let 上から来た = false;   // いちばん上から開いたときだけ、もどるは履歴を1つ戻る
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
+  上から来た = true;
+  当番の中身 = null; 大会の中身 = null;   // 開くたびに新しく読む
+  location.hash = b.dataset.go;
+}));
+// カレンダー・人員表から「← もどる」で、ここに帰れるようにする（build.js の 戻るのJS が見る）
+document.querySelectorAll('[data-out]').forEach((a) => a.addEventListener('click', () => {
+  try { sessionStorage.setItem('backto', 'kantoku.html'); } catch (e) { /* 置けなくてもページは開ける */ }
+}));
+document.getElementById('back').addEventListener('click', () => {
+  if (上から来た) { 上から来た = false; history.back(); } else history.replaceState(null, '', location.pathname + location.search), 見せる();
+});
+window.addEventListener('hashchange', 見せる);
+try { sessionStorage.removeItem('backto'); } catch (e) { /* なくても困らない */ }
+見せる();
+</script>
+</body>
+</html>

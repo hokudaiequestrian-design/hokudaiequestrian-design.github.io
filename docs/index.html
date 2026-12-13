@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="馬術部">
-<script>(function () { var t = {"links":["manifest.webmanifest","馬術部"],"chieflinks":["manifest-chief.webmanifest","馬術部チーフ"],"admlinks":["manifest-adm.webmanifest","馬術部副将"]}, a = t[new URLSearchParams(location.search).get("role")] || t.links; var l = document.createElement("link"); l.rel = "manifest"; l.href = a[0]; document.head.appendChild(l); document.querySelector('meta[name="apple-mobile-web-app-title"]').content = a[1]; })();</script>
+<script>(function () { var t = {"links":["manifest.webmanifest","馬術部"],"chieflinks":["manifest-chief.webmanifest","馬術部チーフ"],"admlinks":["manifest-adm.webmanifest","馬術部副将"],"kantoku":["manifest-kantoku.webmanifest","馬術部監督"]}, a = t[new URLSearchParams(location.search).get("role")] || t.links; var l = document.createElement("link"); l.rel = "manifest"; l.href = a[0]; document.head.appendChild(l); document.querySelector('meta[name="apple-mobile-web-app-title"]').content = a[1]; })();</script>
 <!--
   Hallmark · genre: playful · theme: custom (tuned) · design-system: design.md · designed-as-app
   pre-emit critique: P5 H5 E5 S5 R4 V4
@@ -2064,6 +2064,7 @@ const HUB = {
 const 立場 = new URLSearchParams(location.search).get('role') || 'links';
 // 中のページの「マイページに戻る」が、同じ立場の入口に戻れるように覚えておく
 try { localStorage.setItem('role', 立場); } catch (e) { /* 保存できない設定でも、部員用には戻れる */ }
+try { sessionStorage.removeItem('backto'); } catch (e) { /* 監督用から来ていなければ何も無い */ }
 const 中身 = HUB[立場] || HUB.links;
 
 document.documentElement.style.setProperty('--hub-color', 中身.色);
@@ -2113,7 +2114,7 @@ const API = {
   "当番": "https://bajutsubu-api.hokudai-equestrian.workers.dev/touban",
   "人員表": "https://bajutsubu-api.hokudai-equestrian.workers.dev/jinin"
 };
-const ページの版 = "fda751f6a934";
+const ページの版 = "961b8ac4d9f8";
 /*
   入口（マイページ）の中身。build.js が入口ページに埋め込む。
 

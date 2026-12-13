@@ -2699,7 +2699,9 @@ window.addEventListener('beforeunload', (e) => {
     const 立場 = localStorage.getItem('role');
     if (立場 && 立場 !== 'links') 戻り先 = 'index.html?role=' + encodeURIComponent(立場);
   } catch (e) { /* 保存できない設定でも、部員用の入口には戻れる */ }
-  document.querySelectorAll('a.backhome').forEach((a) => { a.href = 戻り先; });
+  // 監督用ページ（2026-12-13）から開いたカレンダー・人員表は、監督用に戻る（この窓の中だけ覚える）
+  try { if (sessionStorage.getItem('backto') === 'kantoku.html') 戻り先 = 'kantoku.html'; } catch (e) { /* 覚えられなければ入口へ */ }
+  document.querySelectorAll('a.backhome').forEach((a) => { a.href = 戻り先; if (戻り先 === 'kantoku.html') a.textContent = '← 監督用'; });
 
   // 「前回の回答を読み込みました」のような成功の知らせもあるので、**出し終わった知らせだけ**に付ける
   const 出し終わった = /(送信しました|出しました|申し込みました|受け付けました|登録しました|保存しました)/;

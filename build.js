@@ -142,6 +142,8 @@ const アプリ = {
   links: { file: 'manifest.webmanifest', name: '北大馬術部', short: '馬術部', start: './' },
   chieflinks: { file: 'manifest-chief.webmanifest', name: '北大馬術部（チーフ）', short: '馬術部チーフ', start: './?role=chieflinks' },
   admlinks: { file: 'manifest-adm.webmanifest', name: '北大馬術部（副将）', short: '馬術部副将', start: './?role=admlinks' },
+  // 監督用（2026-12-13）。入口ではなく kantoku.html を開く
+  kantoku: { file: 'manifest-kantoku.webmanifest', name: '北大馬術部（監督）', short: '馬術部監督', start: './kantoku.html' },
 };
 function ホーム画面の部品(viewportも) {
   return (viewportも ? '<meta name="viewport" content="width=980">' + NL : '') +
@@ -364,7 +366,9 @@ const 戻るのJS = `<script>
     const 立場 = localStorage.getItem('role');
     if (立場 && 立場 !== 'links') 戻り先 = 'index.html?role=' + encodeURIComponent(立場);
   } catch (e) { /* 保存できない設定でも、部員用の入口には戻れる */ }
-  document.querySelectorAll('a.backhome').forEach((a) => { a.href = 戻り先; });
+  // 監督用ページ（2026-12-13）から開いたカレンダー・人員表は、監督用に戻る（この窓の中だけ覚える）
+  try { if (sessionStorage.getItem('backto') === 'kantoku.html') 戻り先 = 'kantoku.html'; } catch (e) { /* 覚えられなければ入口へ */ }
+  document.querySelectorAll('a.backhome').forEach((a) => { a.href = 戻り先; if (戻り先 === 'kantoku.html') a.textContent = '← 監督用'; });
 
   // 「前回の回答を読み込みました」のような成功の知らせもあるので、**出し終わった知らせだけ**に付ける
   const 出し終わった = /(送信しました|出しました|申し込みました|受け付けました|登録しました|保存しました)/;
@@ -551,6 +555,7 @@ const HUB = ${JSON.stringify(中身, null, 2)};
 const 立場 = new URLSearchParams(location.search).get('role') || 'links';
 // 中のページの「マイページに戻る」が、同じ立場の入口に戻れるように覚えておく
 try { localStorage.setItem('role', 立場); } catch (e) { /* 保存できない設定でも、部員用には戻れる */ }
+try { sessionStorage.removeItem('backto'); } catch (e) { /* 監督用から来ていなければ何も無い */ }
 const 中身 = HUB[立場] || HUB.links;
 
 document.documentElement.style.setProperty('--hub-color', 中身.色);
@@ -675,6 +680,24 @@ p.lead { max-width: 1100px; margin: 12px auto 0; padding: 0 16px; color: #555; f
   件++;
 }
 出番表を写す();
+
+/*
+  監督用ページ（2026-12-13 ユーザーの指示）。原本は 画面/当番/kantoku.html（ほかのページと違い1枚で完結）。
+  APIのURL・検索避け・ホーム画面の部品（manifest は監督用）を差し込むだけ。viewport は原本の device-width のまま。
+*/
+function 監督を作る() {
+  let html = 読む(path.join(当番, 'kantoku.html'));
+  const 頭 = '<meta name="robots" content="noindex, nofollow">' + NL +
+    ホーム画面の部品(false).replace('content="' + アプリ.links.short + '"', 'content="' + アプリ.kantoku.short + '"') + NL +
+    '<link rel="manifest" href="' + アプリ.kantoku.file + '">';
+  ['__頭__', '__当番API__', '__人員表API__'].forEach((k) => { if (html.indexOf(k) < 0) throw new Error('kantoku.html に ' + k + ' が無い'); });
+  html = html.replace('__頭__', 頭).replace("'__当番API__'", JSON.stringify(API.当番)).replace("'__人員表API__'", JSON.stringify(API.人員表));
+  fs.writeFileSync(path.join(出す先, 'kantoku.html'), html, 'utf8');
+  console.log('  kantoku.html  ← 当番/kantoku.html（監督用）');
+  件++;
+}
+監督を作る();
+
 
 /*
   2026-11-15：iPhone のホーム画面のアプリは、開いたままの古い画面を使い続けることがある（公開した掃除の欄が出なかった）。
