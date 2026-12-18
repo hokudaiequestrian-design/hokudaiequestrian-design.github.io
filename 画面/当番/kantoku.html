@@ -53,6 +53,11 @@ main { max-width: 720px; margin: 0 auto; padding: 16px; }
 .rides li:first-child { border-top: 0; }
 .rides .h { font-weight: 700; min-width: 6.5em; }
 .rides .p { flex: 1; }
+.daynav { display: flex; gap: 8px; align-items: center; margin: 0 0 14px; }
+.daynav button, .daynav select { font: inherit; font-size: 16px; min-height: 48px; border-radius: 12px; border: 2px solid var(--rule); background: var(--card); color: var(--ink); }
+.daynav button { font-weight: 700; padding: 0 12px; white-space: nowrap; cursor: pointer; }
+.daynav button:disabled { opacity: .35; }
+.daynav select { flex: 1; min-width: 0; padding: 0 8px; }
 .time { display: inline-block; font-size: 14px; font-weight: 700; color: var(--ac-dark); background: var(--ac-soft); border-radius: 999px; padding: 1px 10px; margin-left: 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-block; background: var(--paper); border: 1px solid var(--rule); border-radius: 999px; padding: 3px 12px; font-size: 16px; }
@@ -97,15 +102,15 @@ th { font-weight: 700; white-space: nowrap; }
 <script>
 const 当番API = '__当番API__';
 const 人員表API = '__人員表API__';
-const 題 = { home: '監督用', umahai: '今日の馬配', chief: 'チーフ', taikai: '大会の出場', buin: '部員表' };
+const 題 = { home: '監督用', umahai: '馬配', chief: 'チーフ', taikai: '大会の出場', buin: '部員表' };
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-function 呼ぶ(api, fn) {
+function 呼ぶ(api, fn, args) {
   return fetch(api, {
     method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-    body: JSON.stringify({ fn: fn, args: [] }),
+    body: JSON.stringify({ fn: fn, args: args || [] }),
   }).then((res) => {
     if (!res.ok) throw new Error('つながりませんでした（' + res.status + '）');
     return res.json();
@@ -129,20 +134,38 @@ let 当番の中身 = null, 大会の中身 = null;
 const 当番を読む = () => (当番の中身 = 当番の中身 || 呼ぶ(当番API, 'kantokuLoad').catch((e) => { 当番の中身 = null; throw e; }));
 const 大会を読む = () => (大会の中身 = 大会の中身 || 呼ぶ(人員表API, 'kantokuEntries').catch((e) => { 大会の中身 = null; throw e; }));
 
-// ----- 今日の馬配（確定したものだけ。今日と明日） -----
-function 馬配を描く(k) {
-  if (!k.馬配.length) return '<p class="note">今日の馬配は、まだ決まっていません。</p>';
-  return k.馬配.map((x) => {
+// ----- 馬配（確定したものだけ）。いつもは今日と明日。前の日へさかのぼれる（2026-12-19 ユーザーの指示） -----
+let 見る日 = '';   // '' … 今日と明日。日付 … その日だけ
+function 馬配の切り替え(k) {
+  const 日たち = k.馬配の日 || [];
+  const 前 = 日たち.filter((d) => d < (見る日 || k.今日)).pop() || '';
+  const 次 = 見る日 ? (日たち.filter((d) => d > 見る日 && d < k.今日)[0] || '今日') : '';
+  const 選ぶ = '<select id="umaDay" aria-label="日を選ぶ"><option value="">今日・明日</option>' +
+    日たち.filter((d) => d < k.今日).reverse().map((d) => '<option value="' + d + '"' + (d === 見る日 ? ' selected' : '') + '>' + d.slice(0, 4) + '/' + 日の字(d) + '</option>').join('') + '</select>';
+  return '<div class="daynav">' +
+    '<button type="button" data-day="' + 前 + '"' + (前 ? '' : ' disabled') + '>◀ 前の日</button>' + 選ぶ +
+    '<button type="button" data-day="' + (次 === '今日' ? '' : 次) + '"' + (見る日 ? '' : ' disabled') + '>' + (次 === '今日' ? '今日 ▶' : '次の日 ▶') + '</button></div>';
+}
+function 馬配の札(x, k) {
+  const 呼び = x.date === k.今日 ? '今日 ' : x.date > k.今日 ? '明日 ' : '';
+  {
     const 枠 = (名, 並び, 時) => 並び.length ? '<h3>' + 名 + (時 ? '<span class="time">' + esc(時) + '</span>' : '') + '</h3>' +
       '<ul class="rides">' + 並び.map((r) => '<li><span class="h">' + esc(r.馬) + '</span><span class="p">' + esc(r.人.join('・') || '—') + '</span></li>').join('') + '</ul>' : '';
     const 出席 = (x.出席 || []).filter((a) => a.人.length);
-    return '<div class="card"><h2>' + (x.date === k.今日 ? '今日 ' : '明日 ') + 日の字(x.date) + '</h2>' +
+    return '<div class="card"><h2>' + 呼び + 日の字(x.date) + '</h2>' +
       枠('前半', x.前 || [], x.時刻 && x.時刻.前) + 枠('後半', x.後 || [], x.時刻 && x.時刻.後) +
       ((x.馬休 || []).length ? '<h3>馬休</h3><ul class="rides">' + x.馬休.map((r) => '<li><span class="h">' + esc(r.馬) + '</span><span class="p">' + (r.人 ? '手入れ ' + esc(r.人) : '') + '</span></li>').join('') + '</ul>' : '') +
       ((x.掃除 || []).length ? '<h3>掃除' + (x.掃除場所 ? '<span class="muted">（' + esc(x.掃除場所) + '）</span>' : '') + '</h3>' + 人たち(x.掃除) : '') +
       (出席.length ? '<h3>出席</h3>' + 出席.map((a) => '<div class="att"><span class="k">' + esc(a.欄) + '</span>' + 人たち(a.人) + '</div>').join('') : '') +
       '</div>';
-  }).join('');
+  }
+}
+function 馬配を描く(k) {
+  if (見る日) {
+    return 呼ぶ(当番API, 'kantokuUmahai', [見る日]).then((x) => 馬配の切り替え(k) +
+      (x ? 馬配の札(x, k) : '<p class="note">' + 日の字(見る日) + ' の馬配はありません。</p>'));
+  }
+  return 馬配の切り替え(k) + (k.馬配.length ? k.馬配.map((x) => 馬配の札(x, k)).join('') : '<p class="note">今日の馬配は、まだ決まっていません。</p>');
 }
 
 // ----- チーフ：馬ごとのチーフと、チーフが決めた馬休 -----
@@ -202,6 +225,7 @@ function 見せる() {
 let 上から来た = false;   // いちばん上から開いたときだけ、もどるは履歴を1つ戻る
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
   上から来た = true;
+  見る日 = '';
   当番の中身 = null; 大会の中身 = null;   // 開くたびに新しく読む
   location.hash = b.dataset.go;
 }));
@@ -213,6 +237,14 @@ document.getElementById('back').addEventListener('click', () => {
   if (上から来た) { 上から来た = false; history.back(); } else history.replaceState(null, '', location.pathname + location.search), 見せる();
 });
 window.addEventListener('hashchange', 見せる);
+// 馬配の日を変える（前の日・次の日のボタンと、日を選ぶ欄）
+const 馬配の箱 = document.getElementById('v-umahai');
+馬配の箱.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-day]');
+  if (!b || b.disabled) return;
+  見る日 = b.dataset.day; 見せる();
+});
+馬配の箱.addEventListener('change', (e) => { if (e.target.id === 'umaDay') { 見る日 = e.target.value; 見せる(); } });
 try { sessionStorage.removeItem('backto'); } catch (e) { /* なくても困らない */ }
 見せる();
 </script>
