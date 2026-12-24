@@ -332,6 +332,51 @@
    * （下の 描く）。全部を作り直すと、読んでいる途中で画面が飛ぶうえ、
    * スマホでは毎回ここが重くなる。
    */
+  // まだ出していないもの。いま出したばかりのぶんは、返事を待たずに消しておく。
+  // 写しがまだ出す前の中身のとき（最大1〜2分）も消しておく
+  function まだの一覧(t, j, 更新中, 写しが追いついていない) {
+    const 出した = (更新中 || 写しが追いついていない) ? 出したところ() : null;
+    return まだのものを集める(t, j).filter((x) => !出した || x.ページ !== 出した.url);
+  }
+
+  /*
+    アイコンの赤丸（2026-12-24 ユーザーの指示：LINE の通知のような右上の赤丸）。
+    ページごとに数える。1つならそのまだの画面へ直接、2つ以上なら一覧のページへ。
+  */
+  function 赤丸を数える(まだ) {
+    const 数え = {};
+    まだ.forEach((x) => {
+      const c = 数え[x.ページ];
+      if (!c) 数え[x.ページ] = { 数: 1, url: x.url };
+      else { c.数++; c.url = x.ページ; }
+    });
+    return 数え;
+  }
+  function 赤丸を付ける(数え) {
+    let 合計 = 0;
+    Array.prototype.forEach.call(document.querySelectorAll ? document.querySelectorAll('#hub-home a[data-badge]') : [], (a) => {
+      const k = a.getAttribute('data-badge');
+      const c = 数え[k];
+      if (!a.dataset.home) a.dataset.home = a.getAttribute('href');   // 赤丸が無いときに戻す先
+      let 丸 = a.querySelector('.badge');
+      if (c) {
+        合計 += c.数;
+        if (!丸) { 丸 = document.createElement('span'); 丸.className = 'badge'; a.querySelector('.ico').appendChild(丸); }
+        丸.textContent = c.数 > 99 ? '99+' : String(c.数);
+        a.setAttribute('href', c.url);
+      } else {
+        if (丸) 丸.remove();
+        a.setAttribute('href', a.dataset.home);
+      }
+    });
+    // ホーム画面に置いたアプリのアイコンにも合計（対応している端末だけ）
+    try {
+      if (typeof navigator !== 'undefined' && navigator.setAppBadge) {
+        if (合計) navigator.setAppBadge(合計).catch(() => {}); else navigator.clearAppBadge().catch(() => {});
+      }
+    } catch (e) { /* 付けられなくても画面の赤丸はある */ }
+  }
+
   function 節々(t, j, 困った, 更新中, 写しが追いついていない) {
     const 章 = [];
     const 知らせ = [];
@@ -355,17 +400,7 @@
     const 先 = 先の予定(t, j, 今日);
     章.push({ id: 'meSoon', html: 先 ? 節('1週間より先', '<div class="me-list">' + 先 + '</div>') : '' });
 
-    // まだ出していないもの。いま出したばかりのぶんは、返事を待たずに消しておく。
-    // 写しがまだ出す前の中身のとき（最大1〜2分）も消しておく
-    const 出した = (更新中 || 写しが追いついていない) ? 出したところ() : null;
-    const まだ = まだのものを集める(t, j).filter((x) => !出した || x.ページ !== 出した.url);
-    章.push({ id: 'meTodo', html: 節('まだ出していないもの', まだ.length
-      ? '<div class="me-list">' + まだ.map((x) =>
-          '<a class="me-todo" href="' + esc(x.url) + '">' +
-            '<span class="mi">未</span><span class="t">' + esc(x.t) + '</span>' +
-            '<span class="go"><svg viewBox="0 0 10 16" aria-hidden="true" focusable="false"><use href="#i-go"/></svg></span>' +
-          '</a>').join('') + '</div>'
-      : '<div class="me-done">ぜんぶ出してあります。</div>') });
+    // まだ出していないもの（meTodo）は、2026-12-24 からアイコンの赤丸に出す（描く → 赤丸を付ける）
 
     // 毎週決まっているもの・サブの馬・有給
     const 事実 = [];
@@ -393,20 +428,9 @@
 
     // チーフの馬休の申請（2026-11-07）。カレンダーより上。チーフ用の入口だけ
     if (馬休の入る口() && t && t.me) 章.push({ id: 'meKyu', html: 馬休の枠 });
-    章.push({ id: 'meCal', html: カレンダーの節 });
+    // カレンダー（meCal）は 2026-12-24 からアイコン（カレンダー・手入れ表）にした
     return 章;
   }
-
-  /*
-    みんなのカレンダー（2026-09-13）。できた手入れ表とみんなの休みを、月ごとに見る画面（calendar.html）への入口。
-    自分の予定は上の「これからの1週間」に出ているので、ここは「みんなのぶん」を見に行く枠。
-    名前を選ぶ前から出す（見るだけならパスワードも名前も要らない）。
-  */
-  const カレンダーの節 = 節('カレンダー',
-    '<div class="me-cal">' +
-      '<a class="off" href="calendar.html?tab=cal">カレンダー<span class="d">みんなの休み・バイト・大会</span></a>' +
-      '<a class="care" href="calendar.html?tab=teire">手入れ予定<span class="d">どの日に誰がどの馬の手入れか</span></a>' +
-    '</div>');
 
   // 検査用。画面では使わない（画面は 描く のほうを通る）
   const 組み立てる = (t, j, 困った, 更新中, 追いつかず) => 節々(t, j, 困った, 更新中, 追いつかず).map((s) => s.html).join('');
@@ -433,6 +457,9 @@
     Object.keys(残り).forEach((k) => { 残り[k].remove(); delete 描いた[k]; });
     // チーフの馬休の枠を描いたら、その中身を出す（読んだものは覚えてあるので、枠を描き直しても出せる）
     if (欲しい.some((x) => x.id === 'meKyu')) 馬休を出す(覚えた名前());
+    // アイコンの赤丸（2026-12-24）。名簿に無い名前のときは付けない
+    const 名簿にある = !(t && !t.me && j && !j.me);
+    赤丸を付ける(名簿にある ? 赤丸を数える(まだの一覧(t, j, 更新中, 追いつかず)) : {});
   }
 
   /*
@@ -986,7 +1013,8 @@
 
   async function 出す(名) {
     // 名前を選んでいなくても、カレンダーの枠だけは出す
-    if (!名) { 体調.id = ''; 体調を描く(); $('meBody').innerHTML = '<div id="meCal">' + カレンダーの節 + '</div>'; Object.keys(描いた).forEach((k) => { delete 描いた[k]; }); return; }
+    // 名前を選んでいなければ、自分のぶんは出さない（カレンダーはアイコンにある。赤丸も外す。2026-12-24）
+    if (!名) { 体調.id = ''; 体調を描く(); $('meBody').innerHTML = ''; 赤丸を付ける({}); Object.keys(描いた).forEach((k) => { delete 描いた[k]; }); return; }
     名前を覚える(名);
 
     // 前に取ってあるぶんを先に出す。通信を待たずに読み始められる。

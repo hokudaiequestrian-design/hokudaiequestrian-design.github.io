@@ -407,7 +407,7 @@ const 送る前 = 送った.length;
 // IIFE の中の関数を外へ出して読み込む（画面のファイルはそのまま使う）
 const 入口のソース = fs.readFileSync(入口, 'utf8')
   .replace('  始める();',
-    '  this.__test = { 一週間を組む, 重なり, 週の見た目, 先の予定, 組み立てる, 節々, 描く, 和風, 足す, 人員表を読む, 送り待ちを直す, 休みの知らせの見た目 };');
+    '  this.__test = { 一週間を組む, 重なり, 週の見た目, 先の予定, 組み立てる, 節々, 描く, 和風, 足す, 人員表を読む, 送り待ちを直す, 休みの知らせの見た目, 赤丸を数える, まだの一覧 };');
 
 // 模擬DOM。innerHTML を書いた回数を数えて、「変わった節だけ書き換える」を確かめられるようにする
 function 模擬要素() {
@@ -606,18 +606,20 @@ const 本文 = M.組み立てる(t, null, ['大会のぶんを読めませんで
 見出し('入口：変わった節だけ書き換える');
 const 節 = M.節々(t, jm, [], false);
 確かめる('節に名前が付いている',
-  JSON.stringify(節.map((s) => s.id)) === JSON.stringify(['meNotice', 'meWeek', 'meSoon', 'meTodo', 'meFacts', 'meCal']),
+  // 2026-12-24：まだ出していないもの（meTodo）はアイコンの赤丸に、カレンダー（meCal）はアイコンに移した
+  JSON.stringify(節.map((s) => s.id)) === JSON.stringify(['meNotice', 'meWeek', 'meSoon', 'meFacts']),
   JSON.stringify(節.map((s) => s.id)));
-// みんなのカレンダーの枠（2026-09-13）
-const カレンダー枠 = 節.filter((s) => s.id === 'meCal')[0].html;
-確かめる('カレンダーの枠に手入れと休みの入口がある',
-  // 2026-09-13 「休みカレンダー」を「カレンダー」（tab=cal）、「手入れカレンダー」を「手入れ予定」に名前を変えた
-  カレンダー枠.indexOf('calendar.html?tab=teire') > 0 && カレンダー枠.indexOf('calendar.html?tab=cal') > 0 &&
-    カレンダー枠.indexOf('>カレンダー<') > 0 && カレンダー枠.indexOf('手入れ予定') > 0,
-  カレンダー枠.slice(0, 120));
+// アイコンの赤丸（2026-12-24 ユーザーの指示：LINE の通知のような右上の赤丸）
+{
+  const 一 = M.赤丸を数える([{ ページ: 'teire.html', url: 'teire.html?plan=a', t: 'x' }]);
+  確かめる('赤丸：1つなら、そのまだの画面へ直接', JSON.stringify(一['teire.html']) === JSON.stringify({ 数: 1, url: 'teire.html?plan=a' }), JSON.stringify(一));
+  const 二 = M.赤丸を数える([{ ページ: 'teire.html', url: 'teire.html?plan=a' }, { ページ: 'teire.html', url: 'teire.html?plan=b' }, { ページ: 'touban.html', url: 'touban.html?term=t' }]);
+  確かめる('赤丸：2つ以上なら数と一覧のページ', JSON.stringify(二['teire.html']) === JSON.stringify({ 数: 2, url: 'teire.html' }) && 二['touban.html'].数 === 1, JSON.stringify(二));
+  確かめる('赤丸：まだが無ければ空', JSON.stringify(M.赤丸を数える([])) === '{}');
+}
 
 M.描く(t, jm, [], false);
-確かめる('節のぶんだけ箱ができる', meBody.children.length === 6, String(meBody.children.length));
+確かめる('節のぶんだけ箱ができる', meBody.children.length === 4, String(meBody.children.length));
 const 週の箱 = meBody.children[1];
 const 書いた回数 = 週の箱.書いた;
 M.描く(t, jm, [], false);
@@ -627,28 +629,27 @@ const t2 = JSON.parse(JSON.stringify(t));
 t2.有給 = { 残り: 7, 待ち: 0 };
 M.描く(t2, jm, [], false);
 確かめる('変わった節だけ書き換える',
-  週の箱.書いた === 書いた回数 && meBody.children[4].書いた === 2,
-  '週' + 週の箱.書いた + '回／事実' + meBody.children[4].書いた + '回');
+  週の箱.書いた === 書いた回数 && meBody.children[3].書いた === 2,
+  '週' + 週の箱.書いた + '回／事実' + meBody.children[3].書いた + '回');
 
 見出し('入口：行き先に「どれの話か」を付ける');
-const 未提出HTML = M.組み立てる(t, jm, [], false);
-確かめる('大会の出欠は、その大会まで飛ぶ',
-  未提出HTML.indexOf('taikai.html?event=e2') > 0, 未提出HTML.slice(未提出HTML.indexOf('taikai.html'), 未提出HTML.indexOf('taikai.html') + 40));
+// 2026-12-24 から、まだ出していないものは一覧ではなくアイコンの赤丸。行き先は赤丸の数えで確かめる
+const 行き先 = (tt, 更新中) => M.赤丸を数える(M.まだの一覧(tt, jm, 更新中, false));
+確かめる('大会の出欠は、その大会まで飛ぶ', (行き先(t, false)['taikai.html'] || {}).url === 'taikai.html?event=e2', JSON.stringify(行き先(t, false)));
 const t3 = JSON.parse(JSON.stringify(t));
 t3.当番.期間 = [{ id: 'k9', name: '後期', 出した: false }];
 t3.手入れ = [{ id: 'p9', horse: '北冴', 日数: 7, 入れた: 0, 出した: false }];
-const 未提出HTML2 = M.組み立てる(t3, jm, [], false);
-確かめる('当番の希望は、その期間まで飛ぶ', 未提出HTML2.indexOf('touban.html?term=k9') > 0);
-確かめる('手入れの希望は、その馬まで飛ぶ', 未提出HTML2.indexOf('teire.html?plan=p9') > 0);
+確かめる('当番の希望は、その期間まで飛ぶ', (行き先(t3, false)['touban.html'] || {}).url === 'touban.html?term=k9');
+確かめる('手入れの希望は、その馬まで飛ぶ', (行き先(t3, false)['teire.html'] || {}).url === 'teire.html?plan=p9');
 
 見出し('入口：出した直後（返事を待たずに消す）');
-const 大会が未提出 = (html) => html.indexOf('大会の出欠') > 0;
-確かめる('ふだんは未提出に出る', 大会が未提出(M.組み立てる(t, jm, [], false)));
+const 大会が未提出 = (更新中) => !!行き先(t, 更新中)['taikai.html'];
+確かめる('ふだんは未提出に出る', 大会が未提出(false));
 覚え箱['mypage:出したところ'] = JSON.stringify({ url: 'taikai.html', 時刻: Date.now() });
-確かめる('出した直後、前回の内容を出すあいだは消える', !大会が未提出(M.組み立てる(t, jm, [], true)));
-確かめる('新しく取れたぶんには効かせない（本当の答えを出す）', 大会が未提出(M.組み立てる(t, jm, [], false)));
+確かめる('出した直後、前回の内容を出すあいだは消える', !大会が未提出(true));
+確かめる('新しく取れたぶんには効かせない（本当の答えを出す）', 大会が未提出(false));
 覚え箱['mypage:出したところ'] = JSON.stringify({ url: 'taikai.html', 時刻: Date.now() - 20 * 60 * 1000 });
-確かめる('古い印は効かない（20分前）', 大会が未提出(M.組み立てる(t, jm, [], true)));
+確かめる('古い印は効かない（20分前）', 大会が未提出(true));
 delete 覚え箱['mypage:出したところ'];
 
 // ===================== 3. マイページに戻るボタン =====================
