@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta name="robots" content="noindex, nofollow">
-<meta name="viewport" content="width=980">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b58b1">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1490,6 +1490,39 @@ html.sjm-open, html.sjm-open body { overflow: hidden; }
 .sjm-skip { position: relative; margin-top: 14px; color: #ffe27a; font-size: 1rem; font-weight: 800; visibility: hidden; }
 .sjm.spinning .sjm-skip { visibility: visible; animation: sj-blink 1.2s steps(2) infinite; }
 .sjm.win .sjm-skip { display: none; }
+
+/* ===== ホーム画面の形（2026-12-24 ユーザーの指示：マイページをホーム画面のように・右上に赤丸） ===== */
+.app-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; position: sticky; top: 0; z-index: 20; }
+.app-head .ah-t { flex: 1 1 auto; min-width: 0; }
+.app-head h1 { font-size: 1.15rem; }
+.app-head p { font-size: .8rem; }
+.app-head .me-avatar { flex: 0 0 auto; width: 42px; height: 42px; min-width: 0; min-height: 0; max-width: 42px; line-height: 1; overflow: hidden; white-space: nowrap; border-radius: 50%; border: 2px solid rgba(255,255,255,.85);
+  background: rgba(255,255,255,.18); color: #fff; font: inherit; font-weight: 800; font-size: .85rem; cursor: pointer; padding: 0; }
+.app-head .me-avatar:active { transform: scale(.94); }
+.me-pick[hidden] { display: none; }
+
+#hub-home { margin: 6px 0 18px; }
+#hub-home .hub-group, #hub-more.hub-group { margin-bottom: 14px; }
+#hub-home .hub-group > h2 { margin: 6px 4px 8px; }
+.hub-list.app-grid { border-top: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 6px; padding: 6px 0; }
+a.hub-link.app, button.hub-link.app { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 0; padding: 4px 0;
+  border: 0; background: none; color: var(--ink); text-decoration: none; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+a.hub-link.app:last-child { border-bottom: 0; }
+a.hub-link.app:hover, button.hub-link.app:hover { background: none; }
+.hub-link.app .ico { position: relative; width: 62px; height: 62px; border-radius: 18px; background: var(--c, var(--accent));
+  color: #fff; display: grid; place-items: center; box-shadow: 0 3px 8px rgba(20, 30, 60, .18);
+  transition: transform var(--dur-short, .12s) var(--ease-out, ease-out); }
+.hub-link.app .ico svg { width: 32px; height: 32px; }
+.hub-link.app:active .ico { transform: scale(.92); }
+.hub-link.app .nm { font-size: .78rem; font-weight: 700; line-height: 1.2; text-align: center; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* 右上の赤丸（LINE の通知のような） */
+.hub-link.app .badge { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
+  background: #ff3b30; color: #fff; border: 2px solid var(--paper, #fff); font-size: .75rem; font-weight: 800; line-height: 18px; text-align: center;
+  box-sizing: border-box; animation: badge-pop .35s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes badge-pop { from { transform: scale(0); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .hub-link.app .badge { animation: none; } }
+/* 副将のログインの枠は、まとめるのアイコンの上 */
+#hub-home .fk-login { margin: 0 0 8px; }
 </style>
 <style>
 /*
@@ -1739,74 +1772,40 @@ html.sjm-open, html.sjm-open body { overflow: hidden; }
   </g>
 </defs></svg>
 
-<header class="hub-head">
-  <h1>北海道大学馬術部　当番・手入れ</h1>
-  <p id="hub-role"></p>
+<header class="hub-head app-head">
+  <div class="ah-t"><h1>北大馬術部</h1><p id="hub-role"></p></div>
+  <button type="button" id="meAvatar" class="me-avatar" aria-label="名前を変える" hidden></button>
 </header>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <g id="i-cal" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>
+    <path d="M7 13h2M11 13h2M15 13h2M7 16.5h2M11 16.5h2"/>
+  </g>
+  <g id="i-care-cal" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8.5 15l2.5 2.5 4.5-5"/>
+  </g>
+  <g id="i-more" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18" cy="12" r="1.9"/></g>
+</defs></svg>
+
 <main>
-  <!-- マイページ。静的サイトでだけ動く（GASの画面からは別プロジェクトの人員表APIを呼べない）。
-       名前を選ぶのが先で、そのあとに下のリンクへ入る。 -->
+  <!-- 名前を選ぶのが先。選んだら隠し、右上の丸から選び直す（2026-12-24） -->
   <section class="me-pick">
     <label for="meSelect">あなたの名前</label>
     <select id="meSelect"><option value="">読み込んでいます…</option></select>
     <p class="hint">選ぶと、あなたのぶんをここに出します。次からは覚えているので選び直さなくて済みます。</p>
   </section>
+
+  <div id="hub-home"></div>
+  <div id="hub-more" class="hub-group" hidden>
+    <div class="hub-list app-grid">
+      <a class="hub-link app" href="homegamen.html"><span class="ico" style="--c:var(--muted)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-homegamen"/></svg></span><span class="nm">ホームに置く</span></a>
+      <a class="hub-link app" href="debanhyo.html"><span class="ico" style="--c:var(--muted)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-debanhyo"/></svg></span><span class="nm">出番表</span></a>
+      <a class="hub-link app" href="kaikei.html"><span class="ico" style="--c:var(--muted)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-kaikei"/></svg></span><span class="nm">会計</span></a>
+    </div>
+  </div>
+
   <div id="meBody"></div>
-
-  <div id="hub-groups"></div>
-
-  <!--
-    使い方（2026-09-16 ユーザーの指示）。
-    2026-09-23 から立場ごとに別のファイルにした（自分より上の立場の説明は、そもそも入っていない）。
-    リンク先は下の script が立場に合わせて入れる。
-  -->
-  <section class="hub-group">
-    <div class="hub-list">
-      <a class="hub-link" id="hub-tsukaikata" href="tsukaikata.html">
-        <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-tsukaikata"/></svg></span>
-        <span class="body">
-          <span class="t">使い方</span>
-          <span class="d" id="hub-tsukaikata-d">出すものと、画面の使い方。</span>
-        </span>
-        <span class="go"><svg viewBox="0 0 10 16" aria-hidden="true" focusable="false"><use href="#i-go"/></svg></span>
-      </a>
-      <!-- ホーム画面に置く方法（2026-10-22 ユーザーの指示）。どの立場も同じページ -->
-      <a class="hub-link" href="homegamen.html">
-        <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-homegamen"/></svg></span>
-        <span class="body">
-          <span class="t">ホーム画面に置く</span>
-          <span class="d">iPhone・Android で、このページをアプリのようにアイコンから開けるようにする。</span>
-        </span>
-        <span class="go"><svg viewBox="0 0 10 16" aria-hidden="true" focusable="false"><use href="#i-go"/></svg></span>
-      </a>
-    </div>
-  </section>
-
-  <!-- 運営ツール（2026-09-22 ユーザーの指示：下のほうに欄を新設）。大会の運営で使う道具。
-       部員のデータは使わないので、どの立場の入口にも出す。 -->
-  <section class="hub-group">
-    <h2>運営・会計ツール</h2>
-    <p class="note hint">大会の運営と会計で使う道具。名簿や出欠とはつながっていません。</p>
-    <div class="hub-list">
-      <a class="hub-link" href="debanhyo.html">
-        <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-debanhyo"/></svg></span>
-        <span class="body">
-          <span class="t">出番表を作る</span>
-          <span class="d">エントリーのzipを入れると、出番表のExcel（ふれ・障害・馬場）ができます。同じ人・同じ馬の間に何頭はさむかを決められます。パソコン向き。</span>
-        </span>
-        <span class="go"><svg viewBox="0 0 10 16" aria-hidden="true" focusable="false"><use href="#i-go"/></svg></span>
-      </a>
-      <a class="hub-link" href="kaikei.html">
-        <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-kaikei"/></svg></span>
-        <span class="body">
-          <span class="t">会計：エントリー料</span>
-          <span class="d">北大の申込Excelを入れると、選手ごとに出る競技とエントリー料、合計が出ます。</span>
-        </span>
-        <span class="go"><svg viewBox="0 0 10 16" aria-hidden="true" focusable="false"><use href="#i-go"/></svg></span>
-      </a>
-    </div>
-  </section>
 
   <p class="hint">このページをブックマークしておくと、毎回ここから入れます。</p>
 
@@ -2074,47 +2073,67 @@ document.getElementById('hub-role').textContent = 中身.題;
   使い方は立場ごとに別のファイル（2026-09-23 ユーザーの指示）。
   上の立場の説明は、そのファイルに入っていない（画面で隠すだけだと元を読めば見えてしまうため）。
 */
-{
-  const 使い方 = {
-    links: { url: 'tsukaikata.html', 説明: '出すものと、画面の使い方。' },
-    chieflinks: { url: 'tsukaikata-chief.html', 説明: '部員用と、担当する馬の手入れをまとめるところ。' },
-    admlinks: { url: 'tsukaikata-admin.html', 説明: '部員用・チーフ用と、みんなのぶんをまとめるところ。' },
-  }[立場] || { url: 'tsukaikata.html', 説明: '出すものと、画面の使い方。' };
-  document.getElementById('hub-tsukaikata').href = 使い方.url;
-  document.getElementById('hub-tsukaikata-d').textContent = 使い方.説明;
-}
-document.title = '馬術部 当番・手入れ（' + 中身.題 + '）';
+const 使い方のURL = { chieflinks: 'tsukaikata-chief.html', admlinks: 'tsukaikata-admin.html' }[立場] || 'tsukaikata.html';
+document.title = '馬術部（' + 中身.題 + '）';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-document.getElementById('hub-groups').innerHTML = 中身.groups.map((g) => (
-  '<section class="hub-group">' +
-    '<h2>' + esc(g.題) + '</h2>' +
-    (g.説明 ? '<p class="note hint">' + esc(g.説明) + '</p>' : '') +
-    '<div class="hub-list">' +
-      g.links.map((x) => (
-        '<a class="hub-link" href="' + esc(x.url) + '">' +
-          '<span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-            '<use href="#i-' + esc(x.印) + '"/></svg></span>' +
-          '<span class="body">' +
-            '<span class="t">' + esc(x.題) + '</span>' +
-            '<span class="d">' + esc(x.説明) + '</span>' +
-            (x.鍵 ? '<span class="key">鍵 ' + esc(x.鍵) + '</span>' : '') +
-          '</span>' +
-          '<span class="go"><svg viewBox="0 0 10 16" aria-hidden="true" focusable="false">' +
-            '<use href="#i-go"/></svg></span>' +
-        '</a>'
-      )).join('') +
-    '</div>' +
-  '</section>'
-)).join('');
+/*
+  アイコン（2026-12-24 ユーザーの指示：ホーム画面のように。文字は短く）。
+  url → [印, 短い名前, 色, 赤丸の数え先]。印は hub.html の線の絵（絵文字は機種で形が変わるので使わない）。
+  赤丸の数え先は mypage.js の まだのものを集める の ページ と同じ名前。
+*/
+const アイコン表 = {
+  'teire.html': ['care-vote', '手入れ', 'var(--care)', 'teire.html'],
+  'touban.html': ['duty-vote', '当番', 'var(--accent)', 'touban.html'],
+  'yasumi.html': ['yasumi-vote', '休み', 'var(--warning)'],
+  'taikai.html': ['taikai-vote', '大会', 'var(--danger)', 'taikai.html'],
+  'taikai-hyou.html': ['taikai-make', '人員表', 'oklch(45% 0.13 350)'],
+  'calendar.html?tab=cal': ['cal', 'カレンダー', 'var(--baito)'],
+  'calendar.html?tab=teire': ['care-cal', '手入れ表', 'oklch(40% 0.08 165)'],
+  'asa.html': ['asa-check', '朝の確認', 'var(--accent-dark)'],
+  'taikai-admin.html': ['taikai-make', '人員表作り', 'var(--accent-dark)'],
+  'yasumi-admin.html': ['yasumi-make', '休み管理', 'var(--accent-dark)'],
+  'touban-admin.html': ['duty-make', '当番作り', 'var(--accent-dark)'],
+  'buin.html': ['roster-make', '名簿', 'var(--accent-dark)'],
+  'teire-chief.html': ['care-make', '手入れ作り', 'var(--care)'],
+  'umakyu-group.html': ['asa-check', '馬休G', 'var(--accent-dark)'],
+};
+const アイコン = (url, 上書き) => {
+  const a = 上書き || アイコン表[url] || ['go', url, 'var(--muted)'];
+  return '<a class="hub-link app" href="' + esc(url) + '"' + (a[3] ? ' data-badge="' + esc(a[3]) + '"' : '') + '>' +
+    '<span class="ico" style="--c:' + a[2] + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-' + esc(a[0]) + '"/></svg></span>' +
+    '<span class="nm">' + esc(a[1]) + '</span></a>';
+};
+// 部員のアイコンの順（2026-12-24）：手入れ・当番・休み・大会・人員表・カレンダー・手入れ表・使い方・その他
+const 部員の順 = ['teire.html', 'touban.html', 'yasumi.html', 'taikai.html', 'taikai-hyou.html'];
+const 部員のリンク = (中身.groups[0] || { links: [] }).links.map((x) => x.url);
+const 部員のアイコン = 部員の順.filter((u) => 部員のリンク.indexOf(u) >= 0)
+  .concat(部員のリンク.filter((u) => 部員の順.indexOf(u) < 0))
+  .map((u) => アイコン(u))
+  .concat([アイコン('calendar.html?tab=cal'), アイコン('calendar.html?tab=teire'),
+    アイコン(使い方のURL, ['tsukaikata', '使い方', 'var(--muted)']),
+    '<button type="button" class="hub-link app" id="hubMoreBtn" aria-expanded="false" aria-controls="hub-more">' +
+      '<span class="ico" style="--c:var(--muted)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-more"/></svg></span>' +
+      '<span class="nm">その他</span></button>']);
+// 2つめからの束（チーフ・副将の「まとめる」）。ログインの枠は mypage.js が束の .hub-list の前に入れる
+const 束たち = 中身.groups.slice(1).map((g) =>
+  '<section class="hub-group"><h2>' + esc(g.題) + '</h2>' +
+  '<div class="hub-list app-grid">' + g.links.map((x) => アイコン(x.url)).join('') + '</div></section>');
+document.getElementById('hub-home').innerHTML =
+  '<section class="hub-group"><div class="hub-list app-grid">' + 部員のアイコン.join('') + '</div></section>' + 束たち.join('');
+document.getElementById('hubMoreBtn').addEventListener('click', function () {
+  const 箱 = document.getElementById('hub-more');
+  箱.hidden = !箱.hidden;
+  this.setAttribute('aria-expanded', String(!箱.hidden));
+});
 </script>
 <script>
 const API = {
   "当番": "https://bajutsubu-api.hokudai-equestrian.workers.dev/touban",
   "人員表": "https://bajutsubu-api.hokudai-equestrian.workers.dev/jinin"
 };
-const ページの版 = "961b8ac4d9f8";
+const ページの版 = "a4fb2e987075";
 /*
   入口（マイページ）の中身。build.js が入口ページに埋め込む。
 
@@ -2449,6 +2468,51 @@ const ページの版 = "961b8ac4d9f8";
    * （下の 描く）。全部を作り直すと、読んでいる途中で画面が飛ぶうえ、
    * スマホでは毎回ここが重くなる。
    */
+  // まだ出していないもの。いま出したばかりのぶんは、返事を待たずに消しておく。
+  // 写しがまだ出す前の中身のとき（最大1〜2分）も消しておく
+  function まだの一覧(t, j, 更新中, 写しが追いついていない) {
+    const 出した = (更新中 || 写しが追いついていない) ? 出したところ() : null;
+    return まだのものを集める(t, j).filter((x) => !出した || x.ページ !== 出した.url);
+  }
+
+  /*
+    アイコンの赤丸（2026-12-24 ユーザーの指示：LINE の通知のような右上の赤丸）。
+    ページごとに数える。1つならそのまだの画面へ直接、2つ以上なら一覧のページへ。
+  */
+  function 赤丸を数える(まだ) {
+    const 数え = {};
+    まだ.forEach((x) => {
+      const c = 数え[x.ページ];
+      if (!c) 数え[x.ページ] = { 数: 1, url: x.url };
+      else { c.数++; c.url = x.ページ; }
+    });
+    return 数え;
+  }
+  function 赤丸を付ける(数え) {
+    let 合計 = 0;
+    Array.prototype.forEach.call(document.querySelectorAll ? document.querySelectorAll('#hub-home a[data-badge]') : [], (a) => {
+      const k = a.getAttribute('data-badge');
+      const c = 数え[k];
+      if (!a.dataset.home) a.dataset.home = a.getAttribute('href');   // 赤丸が無いときに戻す先
+      let 丸 = a.querySelector('.badge');
+      if (c) {
+        合計 += c.数;
+        if (!丸) { 丸 = document.createElement('span'); 丸.className = 'badge'; a.querySelector('.ico').appendChild(丸); }
+        丸.textContent = c.数 > 99 ? '99+' : String(c.数);
+        a.setAttribute('href', c.url);
+      } else {
+        if (丸) 丸.remove();
+        a.setAttribute('href', a.dataset.home);
+      }
+    });
+    // ホーム画面に置いたアプリのアイコンにも合計（対応している端末だけ）
+    try {
+      if (typeof navigator !== 'undefined' && navigator.setAppBadge) {
+        if (合計) navigator.setAppBadge(合計).catch(() => {}); else navigator.clearAppBadge().catch(() => {});
+      }
+    } catch (e) { /* 付けられなくても画面の赤丸はある */ }
+  }
+
   function 節々(t, j, 困った, 更新中, 写しが追いついていない) {
     const 章 = [];
     const 知らせ = [];
@@ -2472,17 +2536,7 @@ const ページの版 = "961b8ac4d9f8";
     const 先 = 先の予定(t, j, 今日);
     章.push({ id: 'meSoon', html: 先 ? 節('1週間より先', '<div class="me-list">' + 先 + '</div>') : '' });
 
-    // まだ出していないもの。いま出したばかりのぶんは、返事を待たずに消しておく。
-    // 写しがまだ出す前の中身のとき（最大1〜2分）も消しておく
-    const 出した = (更新中 || 写しが追いついていない) ? 出したところ() : null;
-    const まだ = まだのものを集める(t, j).filter((x) => !出した || x.ページ !== 出した.url);
-    章.push({ id: 'meTodo', html: 節('まだ出していないもの', まだ.length
-      ? '<div class="me-list">' + まだ.map((x) =>
-          '<a class="me-todo" href="' + esc(x.url) + '">' +
-            '<span class="mi">未</span><span class="t">' + esc(x.t) + '</span>' +
-            '<span class="go"><svg viewBox="0 0 10 16" aria-hidden="true" focusable="false"><use href="#i-go"/></svg></span>' +
-          '</a>').join('') + '</div>'
-      : '<div class="me-done">ぜんぶ出してあります。</div>') });
+    // まだ出していないもの（meTodo）は、2026-12-24 からアイコンの赤丸に出す（描く → 赤丸を付ける）
 
     // 毎週決まっているもの・サブの馬・有給
     const 事実 = [];
@@ -2510,20 +2564,9 @@ const ページの版 = "961b8ac4d9f8";
 
     // チーフの馬休の申請（2026-11-07）。カレンダーより上。チーフ用の入口だけ
     if (馬休の入る口() && t && t.me) 章.push({ id: 'meKyu', html: 馬休の枠 });
-    章.push({ id: 'meCal', html: カレンダーの節 });
+    // カレンダー（meCal）は 2026-12-24 からアイコン（カレンダー・手入れ表）にした
     return 章;
   }
-
-  /*
-    みんなのカレンダー（2026-09-13）。できた手入れ表とみんなの休みを、月ごとに見る画面（calendar.html）への入口。
-    自分の予定は上の「これからの1週間」に出ているので、ここは「みんなのぶん」を見に行く枠。
-    名前を選ぶ前から出す（見るだけならパスワードも名前も要らない）。
-  */
-  const カレンダーの節 = 節('カレンダー',
-    '<div class="me-cal">' +
-      '<a class="off" href="calendar.html?tab=cal">カレンダー<span class="d">みんなの休み・バイト・大会</span></a>' +
-      '<a class="care" href="calendar.html?tab=teire">手入れ予定<span class="d">どの日に誰がどの馬の手入れか</span></a>' +
-    '</div>');
 
   // 検査用。画面では使わない（画面は 描く のほうを通る）
   const 組み立てる = (t, j, 困った, 更新中, 追いつかず) => 節々(t, j, 困った, 更新中, 追いつかず).map((s) => s.html).join('');
@@ -2550,6 +2593,9 @@ const ページの版 = "961b8ac4d9f8";
     Object.keys(残り).forEach((k) => { 残り[k].remove(); delete 描いた[k]; });
     // チーフの馬休の枠を描いたら、その中身を出す（読んだものは覚えてあるので、枠を描き直しても出せる）
     if (欲しい.some((x) => x.id === 'meKyu')) 馬休を出す(覚えた名前());
+    // アイコンの赤丸（2026-12-24）。名簿に無い名前のときは付けない
+    const 名簿にある = !(t && !t.me && j && !j.me);
+    赤丸を付ける(名簿にある ? 赤丸を数える(まだの一覧(t, j, 更新中, 追いつかず)) : {});
   }
 
   /*
@@ -3101,9 +3147,27 @@ const ページの版 = "961b8ac4d9f8";
     if (困) { 体調.困った = 困; 体調を描く(); }
   }
 
+  /*
+    名前の丸（2026-12-24）。名前を選んだら名前の欄を隠し、右上の丸（名前の頭）から選び直す。
+  */
+  function 名前の丸(名) {
+    const 丸 = $('meAvatar');
+    const 欄 = document.querySelector && document.querySelector('main .me-pick');
+    if (!丸 || !欄) return;
+    丸.hidden = !名;
+    丸.textContent = 名 ? String(名).slice(0, 2) : '';
+    欄.hidden = !!名;
+    if (!丸.dataset.on) {
+      丸.dataset.on = '1';
+      丸.addEventListener('click', () => { 欄.hidden = !欄.hidden; if (!欄.hidden) { const sel = $('meSelect'); if (sel) sel.focus(); } });
+    }
+  }
+
   async function 出す(名) {
+    try { 名前の丸(名); } catch (e) { /* 丸が無くても中身は出す */ }
     // 名前を選んでいなくても、カレンダーの枠だけは出す
-    if (!名) { 体調.id = ''; 体調を描く(); $('meBody').innerHTML = '<div id="meCal">' + カレンダーの節 + '</div>'; Object.keys(描いた).forEach((k) => { delete 描いた[k]; }); return; }
+    // 名前を選んでいなければ、自分のぶんは出さない（カレンダーはアイコンにある。赤丸も外す。2026-12-24）
+    if (!名) { 体調.id = ''; 体調を描く(); $('meBody').innerHTML = ''; 赤丸を付ける({}); Object.keys(描いた).forEach((k) => { delete 描いた[k]; }); return; }
     名前を覚える(名);
 
     // 前に取ってあるぶんを先に出す。通信を待たずに読み始められる。
@@ -3327,15 +3391,28 @@ const ページの版 = "961b8ac4d9f8";
     const 箱 = 知らせの箱();
     if (!箱) return;
     try {
-      箱.innerHTML = 休みの知らせの見た目(await 呼ぶ(API.当番, 'yasumiPending', [当番の鍵]));
+      const r = await 呼ぶ(API.当番, 'yasumiPending', [当番の鍵]);
+      箱.innerHTML = 休みの知らせの見た目(r);
+      アイコンに丸('yasumi-admin.html', ((r && r.待ち) || []).length);   // 2026-12-24：休み管理のアイコンにも赤丸
     } catch (e) {
       箱.innerHTML = '';   // 読めなくても入口のほかは今までどおり使える
     }
   }
 
+  // 赤丸を1つのアイコンに付け外しする（副将の休み管理など、まだのもの以外の数）
+  function アイコンに丸(url, 数) {
+    const a = document.querySelector && document.querySelector('#hub-home a.hub-link[href="' + url + '"]');
+    if (!a) return;
+    let 丸 = a.querySelector('.badge');
+    if (!数) { if (丸) 丸.remove(); return; }
+    if (!丸) { 丸 = document.createElement('span'); 丸.className = 'badge'; a.querySelector('.ico').appendChild(丸); }
+    丸.textContent = 数 > 99 ? '99+' : String(数);
+  }
+
   function 知らせを消す() {
     const 箱 = $('meAlert');
     if (箱) 箱.innerHTML = '';
+    アイコンに丸('yasumi-admin.html', 0);
   }
 
   /*
@@ -3366,7 +3443,7 @@ const ページの版 = "961b8ac4d9f8";
 
   function 副将のログイン() {
     if (typeof 立場 === 'undefined' || 立場 !== 'admlinks' || typeof localStorage === 'undefined') return;
-    const 群 = Array.prototype.filter.call(document.querySelectorAll('#hub-groups .hub-group'),
+    const 群 = Array.prototype.filter.call(document.querySelectorAll('#hub-home .hub-group'),
       (g) => !!g.querySelector('a.hub-link[href="touban-admin.html"]'))[0];
     if (!群) return;
     const 一覧 = 群.querySelector('.hub-list');

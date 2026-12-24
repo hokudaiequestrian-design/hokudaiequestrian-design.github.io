@@ -455,3 +455,36 @@ html.sjm-open, html.sjm-open body { overflow: hidden; }
 .sjm-skip { position: relative; margin-top: 14px; color: #ffe27a; font-size: 1rem; font-weight: 800; visibility: hidden; }
 .sjm.spinning .sjm-skip { visibility: visible; animation: sj-blink 1.2s steps(2) infinite; }
 .sjm.win .sjm-skip { display: none; }
+
+/* ===== ホーム画面の形（2026-12-24 ユーザーの指示：マイページをホーム画面のように・右上に赤丸） ===== */
+.app-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; position: sticky; top: 0; z-index: 20; }
+.app-head .ah-t { flex: 1 1 auto; min-width: 0; }
+.app-head h1 { font-size: 1.15rem; }
+.app-head p { font-size: .8rem; }
+.app-head .me-avatar { flex: 0 0 auto; width: 42px; height: 42px; min-width: 0; min-height: 0; max-width: 42px; line-height: 1; overflow: hidden; white-space: nowrap; border-radius: 50%; border: 2px solid rgba(255,255,255,.85);
+  background: rgba(255,255,255,.18); color: #fff; font: inherit; font-weight: 800; font-size: .85rem; cursor: pointer; padding: 0; }
+.app-head .me-avatar:active { transform: scale(.94); }
+.me-pick[hidden] { display: none; }
+
+#hub-home { margin: 6px 0 18px; }
+#hub-home .hub-group, #hub-more.hub-group { margin-bottom: 14px; }
+#hub-home .hub-group > h2 { margin: 6px 4px 8px; }
+.hub-list.app-grid { border-top: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 6px; padding: 6px 0; }
+a.hub-link.app, button.hub-link.app { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 0; padding: 4px 0;
+  border: 0; background: none; color: var(--ink); text-decoration: none; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+a.hub-link.app:last-child { border-bottom: 0; }
+a.hub-link.app:hover, button.hub-link.app:hover { background: none; }
+.hub-link.app .ico { position: relative; width: 62px; height: 62px; border-radius: 18px; background: var(--c, var(--accent));
+  color: #fff; display: grid; place-items: center; box-shadow: 0 3px 8px rgba(20, 30, 60, .18);
+  transition: transform var(--dur-short, .12s) var(--ease-out, ease-out); }
+.hub-link.app .ico svg { width: 32px; height: 32px; }
+.hub-link.app:active .ico { transform: scale(.92); }
+.hub-link.app .nm { font-size: .78rem; font-weight: 700; line-height: 1.2; text-align: center; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* 右上の赤丸（LINE の通知のような） */
+.hub-link.app .badge { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
+  background: #ff3b30; color: #fff; border: 2px solid var(--paper, #fff); font-size: .75rem; font-weight: 800; line-height: 18px; text-align: center;
+  box-sizing: border-box; animation: badge-pop .35s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes badge-pop { from { transform: scale(0); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .hub-link.app .badge { animation: none; } }
+/* 副将のログインの枠は、まとめるのアイコンの上 */
+#hub-home .fk-login { margin: 0 0 8px; }

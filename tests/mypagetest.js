@@ -654,6 +654,16 @@ delete 覚え箱['mypage:出したところ'];
 
 // ===================== 3. マイページに戻るボタン =====================
 
+見出し('組み立てたページ：ホーム画面の形（2026-12-24）');
+{
+  const 入口HTML = fs.readFileSync(path.join(__dirname, '..', 'docs', 'index.html'), 'utf8');
+  確かめる('マイページはスマホの幅で並べる', 入口HTML.indexOf('content="width=device-width, initial-scale=1"') > 0);
+  確かめる('中の画面は980のまま', fs.readFileSync(path.join(__dirname, '..', 'docs', 'touban.html'), 'utf8').indexOf('content="width=980"') > 0);
+  確かめる('アイコンに赤丸の数え先がある', 入口HTML.indexOf("'teire.html': ['care-vote', '手入れ'") > 0 && 入口HTML.indexOf('data-badge=') > 0);
+  確かめる('名前の丸とアイコンの箱がある', 入口HTML.indexOf('id="meAvatar"') > 0 && 入口HTML.indexOf('id="hub-home"') > 0);
+  確かめる('アイコンは名前の欄より下、1週間より上', 入口HTML.indexOf('class="me-pick"') < 入口HTML.indexOf('id="hub-home"') && 入口HTML.indexOf('id="hub-home"') < 入口HTML.indexOf('id="meBody"'));
+}
+
 見出し('組み立てたページ：マイページに戻る');
 const docs = path.join(__dirname, '..', 'docs');
 // 監督用（kantoku.html、2026-12-13）はマイページから入らない1枚のページなので、戻るリンクの検査からは外す

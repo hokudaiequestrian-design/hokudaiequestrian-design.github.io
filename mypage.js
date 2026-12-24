@@ -1011,7 +1011,24 @@
     if (困) { 体調.困った = 困; 体調を描く(); }
   }
 
+  /*
+    名前の丸（2026-12-24）。名前を選んだら名前の欄を隠し、右上の丸（名前の頭）から選び直す。
+  */
+  function 名前の丸(名) {
+    const 丸 = $('meAvatar');
+    const 欄 = document.querySelector && document.querySelector('main .me-pick');
+    if (!丸 || !欄) return;
+    丸.hidden = !名;
+    丸.textContent = 名 ? String(名).slice(0, 2) : '';
+    欄.hidden = !!名;
+    if (!丸.dataset.on) {
+      丸.dataset.on = '1';
+      丸.addEventListener('click', () => { 欄.hidden = !欄.hidden; if (!欄.hidden) { const sel = $('meSelect'); if (sel) sel.focus(); } });
+    }
+  }
+
   async function 出す(名) {
+    try { 名前の丸(名); } catch (e) { /* 丸が無くても中身は出す */ }
     // 名前を選んでいなくても、カレンダーの枠だけは出す
     // 名前を選んでいなければ、自分のぶんは出さない（カレンダーはアイコンにある。赤丸も外す。2026-12-24）
     if (!名) { 体調.id = ''; 体調を描く(); $('meBody').innerHTML = ''; 赤丸を付ける({}); Object.keys(描いた).forEach((k) => { delete 描いた[k]; }); return; }
@@ -1238,15 +1255,28 @@
     const 箱 = 知らせの箱();
     if (!箱) return;
     try {
-      箱.innerHTML = 休みの知らせの見た目(await 呼ぶ(API.当番, 'yasumiPending', [当番の鍵]));
+      const r = await 呼ぶ(API.当番, 'yasumiPending', [当番の鍵]);
+      箱.innerHTML = 休みの知らせの見た目(r);
+      アイコンに丸('yasumi-admin.html', ((r && r.待ち) || []).length);   // 2026-12-24：休み管理のアイコンにも赤丸
     } catch (e) {
       箱.innerHTML = '';   // 読めなくても入口のほかは今までどおり使える
     }
   }
 
+  // 赤丸を1つのアイコンに付け外しする（副将の休み管理など、まだのもの以外の数）
+  function アイコンに丸(url, 数) {
+    const a = document.querySelector && document.querySelector('#hub-home a.hub-link[href="' + url + '"]');
+    if (!a) return;
+    let 丸 = a.querySelector('.badge');
+    if (!数) { if (丸) 丸.remove(); return; }
+    if (!丸) { 丸 = document.createElement('span'); 丸.className = 'badge'; a.querySelector('.ico').appendChild(丸); }
+    丸.textContent = 数 > 99 ? '99+' : String(数);
+  }
+
   function 知らせを消す() {
     const 箱 = $('meAlert');
     if (箱) 箱.innerHTML = '';
+    アイコンに丸('yasumi-admin.html', 0);
   }
 
   /*
@@ -1277,7 +1307,7 @@
 
   function 副将のログイン() {
     if (typeof 立場 === 'undefined' || 立場 !== 'admlinks' || typeof localStorage === 'undefined') return;
-    const 群 = Array.prototype.filter.call(document.querySelectorAll('#hub-groups .hub-group'),
+    const 群 = Array.prototype.filter.call(document.querySelectorAll('#hub-home .hub-group'),
       (g) => !!g.querySelector('a.hub-link[href="touban-admin.html"]'))[0];
     if (!群) return;
     const 一覧 = 群.querySelector('.hub-list');

@@ -455,6 +455,8 @@ function 入口を作る() {
   const src = 読む(当番 + '/hub.html');
   let html = スタイルを埋める(src, 当番);
   html = 検索避けを入れる(html);
+  // マイページだけはスマホの幅で並べる（2026-12-24 ホーム画面の形にしたため）。中の画面は 980 のまま
+  html = html.replace('<meta name="viewport" content="width=980">', '<meta name="viewport" content="width=device-width, initial-scale=1">');
   html = manifestを差す(html);
 
   // マイページぶんのCSS。hub.html 自身の <style> の末尾に足す
@@ -470,74 +472,45 @@ function 入口を作る() {
   const 尻 = html.indexOf('<p class="hint">このページをブックマークしておくと');
   if (頭 < 0 || 尻 < 0) throw new Error('入口ページの差し替え位置が見つからない');
 
-  const 入れ替え = `<header class="hub-head">
-  <h1>北海道大学馬術部　当番・手入れ</h1>
-  <p id="hub-role"></p>
+  /*
+    2026-12-24 ユーザーの指示：マイページをホーム画面の形に（設計/2026-12-20-ホーム画面と通知-design.md）。
+    並びは 体調不良 → 馬配 → 名前の欄（選んだら隠す）→ アイコン（右上に赤丸）→ 1週間など。
+    アイコンの部品は今の hub-group / hub-list / hub-link の class を残す（副将のログインがこれを探す）。
+  */
+  const 入れ替え = `<header class="hub-head app-head">
+  <div class="ah-t"><h1>北大馬術部</h1><p id="hub-role"></p></div>
+  <button type="button" id="meAvatar" class="me-avatar" aria-label="名前を変える" hidden></button>
 </header>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <g id="i-cal" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>
+    <path d="M7 13h2M11 13h2M15 13h2M7 16.5h2M11 16.5h2"/>
+  </g>
+  <g id="i-care-cal" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8.5 15l2.5 2.5 4.5-5"/>
+  </g>
+  <g id="i-more" fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18" cy="12" r="1.9"/></g>
+</defs></svg>
+
 <main>
-  <!-- マイページ。静的サイトでだけ動く（GASの画面からは別プロジェクトの人員表APIを呼べない）。
-       名前を選ぶのが先で、そのあとに下のリンクへ入る。 -->
+  <!-- 名前を選ぶのが先。選んだら隠し、右上の丸から選び直す（2026-12-24） -->
   <section class="me-pick">
     <label for="meSelect">あなたの名前</label>
     <select id="meSelect"><option value="">読み込んでいます…</option></select>
     <p class="hint">選ぶと、あなたのぶんをここに出します。次からは覚えているので選び直さなくて済みます。</p>
   </section>
+
+  <div id="hub-home"></div>
+  <div id="hub-more" class="hub-group" hidden>
+    <div class="hub-list app-grid">
+      <a class="hub-link app" href="homegamen.html"><span class="ico" style="--c:var(--muted)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-homegamen"/></svg></span><span class="nm">ホームに置く</span></a>
+      <a class="hub-link app" href="debanhyo.html"><span class="ico" style="--c:var(--muted)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-debanhyo"/></svg></span><span class="nm">出番表</span></a>
+      <a class="hub-link app" href="kaikei.html"><span class="ico" style="--c:var(--muted)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-kaikei"/></svg></span><span class="nm">会計</span></a>
+    </div>
+  </div>
+
   <div id="meBody"></div>
-
-  <div id="hub-groups"></div>
-
-  <!--
-    使い方（2026-09-16 ユーザーの指示）。
-    2026-09-23 から立場ごとに別のファイルにした（自分より上の立場の説明は、そもそも入っていない）。
-    リンク先は下の script が立場に合わせて入れる。
-  -->
-  <section class="hub-group">
-    <div class="hub-list">
-      <a class="hub-link" id="hub-tsukaikata" href="tsukaikata.html">
-        <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-tsukaikata"/></svg></span>
-        <span class="body">
-          <span class="t">使い方</span>
-          <span class="d" id="hub-tsukaikata-d">出すものと、画面の使い方。</span>
-        </span>
-        <span class="go"><svg viewBox="0 0 10 16" aria-hidden="true" focusable="false"><use href="#i-go"/></svg></span>
-      </a>
-      <!-- ホーム画面に置く方法（2026-10-22 ユーザーの指示）。どの立場も同じページ -->
-      <a class="hub-link" href="homegamen.html">
-        <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-homegamen"/></svg></span>
-        <span class="body">
-          <span class="t">ホーム画面に置く</span>
-          <span class="d">iPhone・Android で、このページをアプリのようにアイコンから開けるようにする。</span>
-        </span>
-        <span class="go"><svg viewBox="0 0 10 16" aria-hidden="true" focusable="false"><use href="#i-go"/></svg></span>
-      </a>
-    </div>
-  </section>
-
-  <!-- 運営ツール（2026-09-22 ユーザーの指示：下のほうに欄を新設）。大会の運営で使う道具。
-       部員のデータは使わないので、どの立場の入口にも出す。 -->
-  <section class="hub-group">
-    <h2>運営・会計ツール</h2>
-    <p class="note hint">大会の運営と会計で使う道具。名簿や出欠とはつながっていません。</p>
-    <div class="hub-list">
-      <a class="hub-link" href="debanhyo.html">
-        <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-debanhyo"/></svg></span>
-        <span class="body">
-          <span class="t">出番表を作る</span>
-          <span class="d">エントリーのzipを入れると、出番表のExcel（ふれ・障害・馬場）ができます。同じ人・同じ馬の間に何頭はさむかを決められます。パソコン向き。</span>
-        </span>
-        <span class="go"><svg viewBox="0 0 10 16" aria-hidden="true" focusable="false"><use href="#i-go"/></svg></span>
-      </a>
-      <a class="hub-link" href="kaikei.html">
-        <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-kaikei"/></svg></span>
-        <span class="body">
-          <span class="t">会計：エントリー料</span>
-          <span class="d">北大の申込Excelを入れると、選手ごとに出る競技とエントリー料、合計が出ます。</span>
-        </span>
-        <span class="go"><svg viewBox="0 0 10 16" aria-hidden="true" focusable="false"><use href="#i-go"/></svg></span>
-      </a>
-    </div>
-  </section>
 
   `;
   html = html.slice(0, 頭) + 入れ替え + html.slice(尻);
@@ -565,40 +538,60 @@ document.getElementById('hub-role').textContent = 中身.題;
   使い方は立場ごとに別のファイル（2026-09-23 ユーザーの指示）。
   上の立場の説明は、そのファイルに入っていない（画面で隠すだけだと元を読めば見えてしまうため）。
 */
-{
-  const 使い方 = {
-    links: { url: 'tsukaikata.html', 説明: '出すものと、画面の使い方。' },
-    chieflinks: { url: 'tsukaikata-chief.html', 説明: '部員用と、担当する馬の手入れをまとめるところ。' },
-    admlinks: { url: 'tsukaikata-admin.html', 説明: '部員用・チーフ用と、みんなのぶんをまとめるところ。' },
-  }[立場] || { url: 'tsukaikata.html', 説明: '出すものと、画面の使い方。' };
-  document.getElementById('hub-tsukaikata').href = 使い方.url;
-  document.getElementById('hub-tsukaikata-d').textContent = 使い方.説明;
-}
-document.title = '馬術部 当番・手入れ（' + 中身.題 + '）';
+const 使い方のURL = { chieflinks: 'tsukaikata-chief.html', admlinks: 'tsukaikata-admin.html' }[立場] || 'tsukaikata.html';
+document.title = '馬術部（' + 中身.題 + '）';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-document.getElementById('hub-groups').innerHTML = 中身.groups.map((g) => (
-  '<section class="hub-group">' +
-    '<h2>' + esc(g.題) + '</h2>' +
-    (g.説明 ? '<p class="note hint">' + esc(g.説明) + '</p>' : '') +
-    '<div class="hub-list">' +
-      g.links.map((x) => (
-        '<a class="hub-link" href="' + esc(x.url) + '">' +
-          '<span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-            '<use href="#i-' + esc(x.印) + '"/></svg></span>' +
-          '<span class="body">' +
-            '<span class="t">' + esc(x.題) + '</span>' +
-            '<span class="d">' + esc(x.説明) + '</span>' +
-            (x.鍵 ? '<span class="key">鍵 ' + esc(x.鍵) + '</span>' : '') +
-          '</span>' +
-          '<span class="go"><svg viewBox="0 0 10 16" aria-hidden="true" focusable="false">' +
-            '<use href="#i-go"/></svg></span>' +
-        '</a>'
-      )).join('') +
-    '</div>' +
-  '</section>'
-)).join('');
+/*
+  アイコン（2026-12-24 ユーザーの指示：ホーム画面のように。文字は短く）。
+  url → [印, 短い名前, 色, 赤丸の数え先]。印は hub.html の線の絵（絵文字は機種で形が変わるので使わない）。
+  赤丸の数え先は mypage.js の まだのものを集める の ページ と同じ名前。
+*/
+const アイコン表 = {
+  'teire.html': ['care-vote', '手入れ', 'var(--care)', 'teire.html'],
+  'touban.html': ['duty-vote', '当番', 'var(--accent)', 'touban.html'],
+  'yasumi.html': ['yasumi-vote', '休み', 'var(--warning)'],
+  'taikai.html': ['taikai-vote', '大会', 'var(--danger)', 'taikai.html'],
+  'taikai-hyou.html': ['taikai-make', '人員表', 'oklch(45% 0.13 350)'],
+  'calendar.html?tab=cal': ['cal', 'カレンダー', 'var(--baito)'],
+  'calendar.html?tab=teire': ['care-cal', '手入れ表', 'oklch(40% 0.08 165)'],
+  'asa.html': ['asa-check', '朝の確認', 'var(--accent-dark)'],
+  'taikai-admin.html': ['taikai-make', '人員表作り', 'var(--accent-dark)'],
+  'yasumi-admin.html': ['yasumi-make', '休み管理', 'var(--accent-dark)'],
+  'touban-admin.html': ['duty-make', '当番作り', 'var(--accent-dark)'],
+  'buin.html': ['roster-make', '名簿', 'var(--accent-dark)'],
+  'teire-chief.html': ['care-make', '手入れ作り', 'var(--care)'],
+  'umakyu-group.html': ['asa-check', '馬休G', 'var(--accent-dark)'],
+};
+const アイコン = (url, 上書き) => {
+  const a = 上書き || アイコン表[url] || ['go', url, 'var(--muted)'];
+  return '<a class="hub-link app" href="' + esc(url) + '"' + (a[3] ? ' data-badge="' + esc(a[3]) + '"' : '') + '>' +
+    '<span class="ico" style="--c:' + a[2] + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-' + esc(a[0]) + '"/></svg></span>' +
+    '<span class="nm">' + esc(a[1]) + '</span></a>';
+};
+// 部員のアイコンの順（2026-12-24）：手入れ・当番・休み・大会・人員表・カレンダー・手入れ表・使い方・その他
+const 部員の順 = ['teire.html', 'touban.html', 'yasumi.html', 'taikai.html', 'taikai-hyou.html'];
+const 部員のリンク = (中身.groups[0] || { links: [] }).links.map((x) => x.url);
+const 部員のアイコン = 部員の順.filter((u) => 部員のリンク.indexOf(u) >= 0)
+  .concat(部員のリンク.filter((u) => 部員の順.indexOf(u) < 0))
+  .map((u) => アイコン(u))
+  .concat([アイコン('calendar.html?tab=cal'), アイコン('calendar.html?tab=teire'),
+    アイコン(使い方のURL, ['tsukaikata', '使い方', 'var(--muted)']),
+    '<button type="button" class="hub-link app" id="hubMoreBtn" aria-expanded="false" aria-controls="hub-more">' +
+      '<span class="ico" style="--c:var(--muted)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-more"/></svg></span>' +
+      '<span class="nm">その他</span></button>']);
+// 2つめからの束（チーフ・副将の「まとめる」）。ログインの枠は mypage.js が束の .hub-list の前に入れる
+const 束たち = 中身.groups.slice(1).map((g) =>
+  '<section class="hub-group"><h2>' + esc(g.題) + '</h2>' +
+  '<div class="hub-list app-grid">' + g.links.map((x) => アイコン(x.url)).join('') + '</div></section>');
+document.getElementById('hub-home').innerHTML =
+  '<section class="hub-group"><div class="hub-list app-grid">' + 部員のアイコン.join('') + '</div></section>' + 束たち.join('');
+document.getElementById('hubMoreBtn').addEventListener('click', function () {
+  const 箱 = document.getElementById('hub-more');
+  箱.hidden = !箱.hidden;
+  this.setAttribute('aria-expanded', String(!箱.hidden));
+});
 </script>
 `;
   // マイページの中身。API の2本をここで渡す（mypage.js から見えるようにする）
