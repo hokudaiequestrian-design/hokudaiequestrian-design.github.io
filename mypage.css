@@ -488,3 +488,13 @@ a.hub-link.app:hover, button.hub-link.app:hover { background: none; }
 @media (prefers-reduced-motion: reduce) { .hub-link.app .badge { animation: none; } }
 /* 副将のログインの枠は、まとめるのアイコンの上 */
 #hub-home .fk-login { margin: 0 0 8px; }
+/* 通知を受け取る（2026-12-28） */
+#mePush:not(:empty) { margin: 14px 0; }
+.push-btn { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 10px; width: 100%; padding: 12px; border: 2px solid var(--accent); border-radius: 14px;
+  background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.push-btn small { font-size: .78em; font-weight: 400; }
+.push-btn.on { background: transparent; color: var(--accent-dark); border-width: 1px; padding: 8px 12px; }
+.push-btn:disabled { opacity: .6; cursor: wait; }
+.push-btn:focus-visible { outline: 3px solid #ffb300; outline-offset: 3px; }
+.push-hint { display: block; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--paper-3); font-size: .9rem; }
+#mePush .tc-err { margin: 8px 0 0; overflow-wrap: anywhere; color: #b00020; font-weight: 700; }

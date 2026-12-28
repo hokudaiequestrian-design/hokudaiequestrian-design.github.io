@@ -522,6 +522,8 @@ function 入口を作る() {
     </div>
   </div>
 
+  <!-- 通知を受け取る（2026-12-28）。中身は mypage.js -->
+  <div id="mePush"></div>
   <div id="meBody"></div>
 
   `;
@@ -722,6 +724,8 @@ console.log('  index.html  ← 当番/hub.html（?role=chieflinks / admlinks で
 件++;
 
 ホーム画面のファイルを出す();
+// 通知を受けて出すだけの service worker（2026-12-28）。キャッシュはしない
+fs.writeFileSync(path.join(出す先, 'sw.js'), 読む(path.join(__dirname, 'sw.js')), 'utf8');
 
 // 検索避け。noindex は各ページにも入れてあるが、そもそもクロールさせない。
 fs.writeFileSync(path.join(出す先, 'robots.txt'), 'User-agent: *' + NL + 'Disallow: /' + NL, 'utf8');

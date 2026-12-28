@@ -198,6 +198,7 @@ const G = new Proxy(ctx, {
 
 let ok = 0;
 const 失敗 = [];
+const 後で = [];   // 待ってから数える検査
 function 確かめる(名, 条件, 補足) {
   if (条件) { ok++; return; }
   失敗.push(名 + (補足 ? '　→ ' + 補足 : ''));
@@ -842,6 +843,40 @@ async function 写しのテスト() {
 // ===================== まとめ =====================
 
 写しのテスト().catch((e) => { 失敗.push('写しのテストが止まった：' + e.message); console.log(e); }).then(() => {
+// ===================== 通知（2026-12-28） =====================
+{
+  const 元 = fs.readFileSync(path.join(docs, 'sw.js'), 'utf8');
+  確かめる('sw.js は通信を横取りしない・覚えない', !/addEventListener\('fetch'|caches/.test(元));
+  確かめる('入口に通知の置き場がある', /<div id="mePush"><\/div>/.test(fs.readFileSync(path.join(docs, 'index.html'), 'utf8')));
+  const 受け = {}; const 出た = []; let 丸 = null; let 開いた = ''; let 動かした = ''; let 窓 = [];
+  const self = {
+    addEventListener: (k, f) => { 受け[k] = f; }, skipWaiting() {}, location: { origin: 'https://x.test' },
+    navigator: { setAppBadge: (n) => { 丸 = n; return Promise.resolve(); } },
+    registration: { scope: 'https://x.test/', showNotification: (t, o) => { 出た.push([t, o]); return Promise.resolve(); } },
+    clients: { claim() {}, matchAll: async () => 窓, openWindow: async (u) => { 開いた = u; } },
+  };
+  vm.runInNewContext(元, { self: self, URL: URL, Promise: Promise });
+  受け.push({ data: { json: () => ({ 題: '題', 本文: '文', url: 'teire.html?plan=1', 札: 'mada', 合計: 3 }) }, waitUntil() {} });
+  確かめる('届いたら題と本文を出し、アイコンの数を付ける', 出た[0][0] === '題' && 出た[0][1].body === '文' && 出た[0][1].tag === 'mada' && 丸 === 3, JSON.stringify(出た));
+  丸 = null;
+  受け.push({ data: { json: () => ({ 題: '馬配', 本文: '前半', 札: '馬配|1' }) }, waitUntil() {} });
+  確かめる('馬配ではアイコンの数を変えない', 丸 === null);
+  受け.push({ data: null, waitUntil() {} });
+  確かめる('中身が読めなくても何か出す（出さないと止められる）', 出た.length === 3);
+  const 押す = async (url) => { let p; 開いた = ''; 動かした = ''; 受け.notificationclick({ notification: { close() {}, data: { url: url } }, waitUntil: (q) => { p = q; } }); await p; };
+  const w = (url) => ({ url: url, focus: async () => {}, navigate: async (u) => { 動かした = u; } });
+  後で.push((async () => {
+    await 押す('teire.html?plan=1');
+    確かめる('押すとその画面を開く', 開いた === 'https://x.test/teire.html?plan=1', 開いた);
+    窓 = [w('https://x.test/buin.html')]; await 押す('./');
+    確かめる('書きかけかもしれない画面は動かさない', 動かした === '' && 開いた === 'https://x.test/', 動かした);
+    窓 = [w('https://x.test/?role=chieflinks')]; await 押す('touban.html');
+    確かめる('マイページが開いていればそこで開く', 動かした === 'https://x.test/touban.html' && 開いた === '', 動かした + 開いた);
+    await 押す('https://evil.test/'); 確かめる('よそのサイトは開かない', 動かした === '' && 開いた === '');
+  })());
+}
+Promise.all(後で).then(() => {
   console.log('\n' + (失敗.length ? '✗ ' + 失敗.length + '件失敗' : '✓ ぜんぶ通った') + '（' + ok + '/' + (ok + 失敗.length) + '）');
   if (失敗.length) process.exit(1);
+});
 });

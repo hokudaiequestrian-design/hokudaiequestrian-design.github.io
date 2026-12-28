@@ -1012,6 +1012,92 @@
   }
 
   /*
+    スマホへの通知（2026-12-28 ユーザーの指示：LINE のような通知）。押した端末にだけ届く。
+    送るのは 馬術部API/worker/push.mjs、受けて出すのは sw.js。
+    iPhone は、ホーム画面に置いたアプリから開いたときだけ受け取れる（iOS 16.4 から）。
+  */
+  const 通知の口 = String(API.当番).replace(/[/]touban$/, '/push');
+  const 通知 = { id: '', 送り中: false, 困った: '', 入: false };
+  const 通知できる = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const iPhoneか = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1);
+  const アプリで開いた = () => navigator.standalone === true || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches);
+  const 鍵のバイト = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+
+  function 通知を描く() {
+    const 箱 = $('mePush');
+    if (!箱) return;
+    let h = '';
+    if (通知.id) {
+      if (!通知できる()) {
+        // iPhone の Safari のまま開いている人には、受け取り方を案内する。ほかの受け取れないブラウザでは何も出さない
+        if (iPhoneか() && !アプリで開いた()) h = '<a class="push-hint" href="homegamen.html">🔔 ホーム画面に置くと、通知を受け取れます</a>';
+      } else if (通知.入) {
+        h = '<button type="button" class="push-btn on" data-push="off">🔔 通知 ON<small>押すと止めます</small></button>';
+      } else if (Notification.permission === 'denied') {
+        h = '<p class="push-hint">🔕 この端末では通知が止められています。端末かブラウザの設定で、このサイトの通知を許可してください。</p>';
+      } else {
+        h = '<button type="button" class="push-btn" data-push="on">🔔 通知を受け取る<small>受付の始まり・出し忘れ（夜8時）・馬配</small></button>';
+      }
+      if (通知.困った) h += '<p class="tc-err" role="alert">' + esc(通知.困った) + '</p>';
+    }
+    箱.innerHTML = h;
+    const b = 箱.querySelector && 箱.querySelector('button');
+    if (b) b.disabled = 通知.送り中;
+    if (!箱.dataset.on) { 箱.dataset.on = '1'; 箱.addEventListener('click', 通知を押した); }
+  }
+
+  // この端末の通知先を作り（あれば使い）、サーバへ知らせる
+  async function 通知先を届ける() {
+    await navigator.serviceWorker.register('sw.js');
+    const reg = await navigator.serviceWorker.ready;
+    const 公開鍵 = 鍵のバイト(await 呼ぶ(通知の口, '公開鍵', []));
+    let 先 = await reg.pushManager.getSubscription();
+    const 前の鍵 = 先 && 先.options && 先.options.applicationServerKey;
+    if (前の鍵 && String(new Uint8Array(前の鍵)) !== String(公開鍵)) { await 先.unsubscribe(); 先 = null; }   // サーバの鍵が変わった
+    if (!先) 先 = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: 公開鍵 });
+    const role = typeof 立場 !== 'undefined' ? 立場 : 'links';
+    await 呼ぶ(通知の口, '登録', [通知.id, 先.toJSON(), role]);
+    保存する('mypage:通知', { id: 通知.id, role: role, 時刻: Date.now() });
+  }
+
+  // 開くたびに：受け取っている端末なら、名前が変わったとき・1日たったときに登録し直す（通知先は変わることがある）
+  async function 通知を整える(id) {
+    通知.id = id || '';
+    const 前 = 取り出す('mypage:通知');
+    通知.入 = !!前 && 通知できる() && Notification.permission === 'granted';
+    通知を描く();
+    if (!通知.入 || !通知.id || 通知.送り中) return;
+    const role = typeof 立場 !== 'undefined' ? 立場 : 'links';
+    if (前.id === 通知.id && 前.role === role && Date.now() - (前.時刻 || 0) < 86400000) return;
+    try { await 通知先を届ける(); } catch (e) { /* 次に開いたときにやり直す */ }
+  }
+
+  async function 通知を押した(e) {
+    const b = e.target.closest('[data-push]');
+    if (!b || 通知.送り中) return;
+    通知.送り中 = true; 通知.困った = '';
+    b.disabled = true;
+    try {
+      if (b.dataset.push === 'on') {
+        if (await Notification.requestPermission() === 'granted') {   // 押した直後に聞く（間に通信を挟むと iPhone は断る）
+          await 通知先を届ける();
+          通知.入 = true;
+        }
+      } else {
+        const reg = await navigator.serviceWorker.getRegistration();
+        const 先 = reg && await reg.pushManager.getSubscription();
+        if (先) { await 呼ぶ(通知の口, '解除', [先.endpoint]); await 先.unsubscribe(); }
+        try { localStorage.removeItem('mypage:通知'); } catch (err) { /* 消せなくても通知先はもう無い */ }
+        通知.入 = false;
+      }
+    } catch (err) {
+      通知.困った = (b.dataset.push === 'on' ? '通知を受け取る設定ができませんでした：' : '通知を止められませんでした：') + ((err && err.message) || err);
+    }
+    通知.送り中 = false;
+    通知を描く();
+  }
+
+  /*
     名前の丸（2026-12-24）。名前を選んだら名前の欄を隠し、右上の丸（名前の頭）から選び直す。
   */
   function 名前の丸(名) {
@@ -1031,7 +1117,7 @@
     try { 名前の丸(名); } catch (e) { /* 丸が無くても中身は出す */ }
     // 名前を選んでいなくても、カレンダーの枠だけは出す
     // 名前を選んでいなければ、自分のぶんは出さない（カレンダーはアイコンにある。赤丸も外す。2026-12-24）
-    if (!名) { 体調.id = ''; 体調を描く(); $('meBody').innerHTML = ''; 赤丸を付ける({}); Object.keys(描いた).forEach((k) => { delete 描いた[k]; }); return; }
+    if (!名) { 体調.id = ''; 体調を描く(); 通知.id = ''; 通知を描く(); $('meBody').innerHTML = ''; 赤丸を付ける({}); Object.keys(描いた).forEach((k) => { delete 描いた[k]; }); return; }
     名前を覚える(名);
 
     // 前に取ってあるぶんを先に出す。通信を待たずに読み始められる。
@@ -1082,6 +1168,7 @@
     今の = { 名: 名, t: t };
     if (t) 馬配を出す(t.馬配, 名);
     体調を読む(名, t);
+    通知を整える(t && t.me && t.me.id);
   }
 
   /*
