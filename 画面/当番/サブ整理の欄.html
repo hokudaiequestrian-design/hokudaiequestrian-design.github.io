@@ -1,0 +1,53 @@
+      <!-- サブ整理の欄。部員・馬匹管理（副将）と sub-seiri.html（チーフ）の両方に build.js が差し込む（2026-12-28） -->
+      <div class="card">
+        <h2>サブ整理</h2>
+        <p class="hint">
+          サブ整理は、<b>開始日ごと</b>に決める馬ごとの<b>基本のサブ</b>です。チーフが決める手入れの期間とは別のものです。<br>
+          チーフが期間を作るときに「最新（○月○日）のサブ整理に合わせる」にチェックを入れると、
+          <b>いちばん新しいサブ整理</b>のサブがその馬に入ります。押さなければ、今までどおり前の期間から引き継ぎます。<br>
+          ここを直しても、作ってある期間のサブは変わりません。
+        </p>
+        <div id="stList"></div>
+        <div id="stMsg" role="status" aria-live="polite"></div>
+
+        <details class="fold" id="stNewFold">
+          <summary>サブ整理を新しく作る</summary>
+          <div class="fold-body">
+            <div class="row">
+              <div><label for="stNewName">名前（なくてもよい）</label><input type="text" id="stNewName" placeholder="例：後期"></div>
+              <div><label for="stNewFrom">開始日<span class="req">必須</span></label><input type="date" id="stNewFrom"></div>
+            </div>
+            <label class="inline" style="margin-top:12px;"><input type="checkbox" id="stNewCopy" checked> 直前のサブ整理のサブを写して作る</label>
+            <div style="margin-top:12px;"><button type="button" id="stNewBtn">サブ整理を作る</button></div>
+            <div id="stNewMsg" role="status" aria-live="polite"></div>
+          </div>
+        </details>
+      </div>
+
+      <div id="stOpenPane" style="display:none;">
+        <div class="card">
+          <h2 id="stOpenTitle"></h2>
+          <p class="hint" id="stOpenRange"></p>
+          <div class="row">
+            <div><label for="stEditName">名前</label><input type="text" id="stEditName"></div>
+            <div><label for="stEditFrom">開始日</label><input type="date" id="stEditFrom"></div>
+            <div style="flex:0 0 auto;"><button type="button" id="stSaveTermBtn" class="secondary">名前と開始日を保存</button></div>
+          </div>
+          <div id="stEditMsg" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <h2>馬ごとの基本のサブ</h2>
+          <p class="hint">
+            縦が部員、横が馬です。<b>チーフ本人もサブに入れてください</b>（入れないと「チーフ2：ほかのサブ1」が効きません）。<br>
+            サブが0人の馬は、チーフがボタンを押してもそのままです。ここで人を外しても、作ってある期間の◎○×や手入れ表は消えません。
+          </p>
+          <div class="grid-wrap subs-wrap" id="stGrid"></div>
+          <div id="stDirty" role="status" aria-live="polite"></div>
+          <div class="row tight" style="margin-top:16px;">
+            <button type="button" id="stSaveBtn">基本のサブを保存</button>
+            <button type="button" id="stDiscardBtn" class="secondary">直したのを取り消す</button>
+          </div>
+          <div id="stSaveMsg" role="status" aria-live="polite"></div>
+        </div>
+      </div>

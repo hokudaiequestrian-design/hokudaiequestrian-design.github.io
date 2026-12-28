@@ -1277,6 +1277,7 @@ a.donehome:hover { background: var(--accent-dark); }
 
     <!-- ===== サブ整理（副将が開始日ごとに決める、馬ごとの基本のサブ。2026-09-13 に副将画面のタブとして作り、2026-09-15 にここへ移した） ===== -->
     <section data-pane="subterms" style="display:none;">
+      <!-- サブ整理の欄。部員・馬匹管理（副将）と sub-seiri.html（チーフ）の両方に build.js が差し込む（2026-12-28） -->
       <div class="card">
         <h2>サブ整理</h2>
         <p class="hint">
@@ -1777,7 +1778,10 @@ $('horseList').addEventListener('click', async (e) => {
   } catch (err) { 失敗を出す('horseMsg', err); }
 });
 
-// ===================== サブ整理（2026-09-13 に副将画面で作ったものを、2026-09-15 にそのまま移した） =====================
+// サブ整理の動きは、チーフの sub-seiri.html と同じ部品（2026-12-28）
+// ===================== サブ整理（2026-09-13） =====================
+// 部員・馬匹管理（副将）と sub-seiri.html（チーフ）の両方に build.js が差し込む（2026-12-28）。
+// 使う側で用意するもの：$・esc・msgIn・call・TOKEN・失敗を出す(場所, e)
 let ST = null;
 let st開いている = '';
 let st今 = {};

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<?!= include('style') ?>
+<!--
+  サブ整理（チーフ用。2026-12-28 ユーザーの指示：チーフもサブ整理できるように）
+  中身は 部員・馬匹管理 の「サブ整理」タブと同じ部品。名簿とパスワードはチーフに見せないので、ページを分けた。
+-->
+<style>
+.who-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-xs); min-width: 0; }
+</style>
+</head>
+<body>
+<div id="busy">通信中です…</div>
+<header class="appbar chief"><span>サブ整理</span></header>
+
+<main class="wide">
+  <div class="card" id="loginCard" style="display:none;">
+    <h2>チーフパスワード</h2>
+    <input type="password" id="pw" placeholder="パスワード" aria-label="チーフパスワード">
+    <div style="margin-top:12px;"><button id="loginBtn">開く</button></div>
+    <div id="loginMsg" role="status" aria-live="polite"></div>
+  </div>
+
+  <div id="app" style="display:none;">
+<?!= include('サブ整理の欄') ?>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const msgIn = (id, cls, text) => { $(id).innerHTML = text ? '<div class="msg ' + cls + '">' + esc(text) + '</div>' : ''; };
+const 失敗の文 = (e) => (e && e.message) || String(e);
+
+let TOKEN = '';
+let busyCount = 0;
+
+function busy(on) {
+  busyCount += on ? 1 : -1;
+  $('busy').className = busyCount > 0 ? 'on' : '';
+}
+function call(fn) {
+  const args = Array.prototype.slice.call(arguments, 1);
+  busy(true);
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler((r) => { busy(false); resolve(r); })
+      .withFailureHandler((e) => { busy(false); reject(e); })[fn].apply(null, args);
+  });
+}
+
+// ===================== ログイン（手入れをまとめる chief.html と同じ鍵） =====================
+const トークンの鍵 = 'teire:chiefToken';
+const 覚える = (t) => { try { sessionStorage.setItem(トークンの鍵, t); } catch (e) { /* 覚えられなくても入り直せば使える */ } };
+const 思い出す = () => { try { return sessionStorage.getItem(トークンの鍵) || ''; } catch (e) { return ''; } };
+
+async function 開く(鍵) {
+  TOKEN = 鍵;
+  await サブ整理を読む();
+  $('loginCard').style.display = 'none';
+  $('app').style.display = 'block';
+}
+async function 入る(パスワード) {
+  const t = await call('loginChief', パスワード);
+  覚える(t);
+  await 開く(t);
+}
+function パスワードを聞く(文) {
+  $('loginCard').style.display = 'block';
+  msgIn('loginMsg', 'error', 文);
+}
+
+// 書いている途中で鍵が切れても、直しかけの表は消さない（入り直せば、そのまま保存できる）
+let 入り直し = false;
+async function 失敗を出す(場所, e) {
+  const m = 失敗の文(e);
+  msgIn(場所, 'error', m);
+  if (!/有効期限/.test(m)) return;
+  try {
+    if (!(await call('chiefMeta')).要パスワード) {   // パスワードなしの運用なら、聞かずに入り直す
+      TOKEN = await call('loginChief', '');
+      覚える(TOKEN);
+      return void msgIn(場所, 'warning', '時間がたったので入り直しました。もう一度押してください（直した内容は残っています）。');
+    }
+  } catch (err) { /* 下でパスワードを聞く */ }
+  入り直し = true;
+  パスワードを聞く(m);
+  $('loginCard').scrollIntoView({ block: 'start' });
+}
+
+(async () => {
+  for (const t of [部品.副将の鍵(), 思い出す()]) {
+    if (!t) continue;
+    try { return void await 開く(t); }
+    catch (e) { if (!/有効期限/.test(失敗の文(e))) return void パスワードを聞く(失敗の文(e)); }
+  }
+  try {
+    if ((await call('chiefMeta')).要パスワード) パスワードを聞く('');
+    else await 入る('');
+  } catch (e) { パスワードを聞く(失敗の文(e)); }
+})();
+
+$('loginBtn').addEventListener('click', async () => {
+  try {
+    if (!入り直し) return void await 入る($('pw').value);
+    TOKEN = await call('loginChief', $('pw').value);
+    覚える(TOKEN);
+    入り直し = false;
+    $('loginCard').style.display = 'none';
+    msgIn('stSaveMsg', 'warning', '入り直しました。もう一度押してください（直した内容は残っています）。');
+  } catch (e) { msgIn('loginMsg', 'error', 失敗の文(e)); }
+});
+$('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('loginBtn').click(); });
+
+<?!= include('サブ整理の動き') ?>
+
+window.addEventListener('beforeunload', (e) => {
+  if (!st変わった馬().length) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
+</script>
+</body>
+</html>

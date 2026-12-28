@@ -53,6 +53,8 @@ const ページ = [
   { 出す: 'touban-admin.html', 元: 当番 + '/admin.html', api: API.当番, 題: '当番をまとめる' },
   { 出す: 'teire-chief.html', 元: 当番 + '/chief.html', api: API.当番, 題: '手入れをまとめる' },
   // 部員・馬匹管理（2026-09-15）。前の「手入れのサブをまとめて直す」（teire-subs.html）はこの中に移した
+  // サブ整理（チーフ用。2026-12-28）。中身は 部員・馬匹管理 のタブと同じ部品
+  { 出す: 'sub-seiri.html', 元: 当番 + '/sub-seiri.html', api: API.当番, 題: 'サブ整理' },
   { 出す: 'buin.html', 元: 当番 + '/buin.html', api: API.当番, 題: '部員・馬匹管理' },
   { 出す: 'yasumi.html', 元: 当番 + '/yasumi.html', api: API.当番, 題: '休みを申し込む' },
   { 出す: 'yasumi-admin.html', 元: 当番 + '/yasumiadmin.html', api: API.当番, 題: 'バイト・休みをまとめる' },
@@ -87,7 +89,16 @@ function スタイルを埋める(html, プロジェクト) {
   const style = 読む(プロジェクト + '/style.html');
   const 印 = "<?!= include('style') ?>";
   if (html.indexOf(印) < 0) throw new Error('include(style) が見つからない');
-  return html.split(印).join(style.trim());
+  return 部品を埋める(html, プロジェクト).split(印).join(style.trim());
+}
+
+// 2つのページで使う部品（2026-12-28 サブ整理：部員・馬匹管理 と sub-seiri.html）
+function 部品を埋める(html, プロジェクト) {
+  [['サブ整理の欄', '.html'], ['サブ整理の動き', '.js']].forEach(([名, 種類]) => {
+    const 印 = "<?!= include('" + 名 + "') ?>";
+    if (html.indexOf(印) >= 0) html = html.split(印).join(読む(プロジェクト + '/' + 名 + 種類).trimEnd());
+  });
+  return html;
 }
 
 /*
@@ -430,6 +441,7 @@ function 入口の中身たち() {
     当番_副将: 'touban-admin.html',
     手入れ_部員: 'teire.html',
     手入れ_チーフ: 'teire-chief.html',
+    サブ整理: 'sub-seiri.html',
     部員管理: 'buin.html',
     休み_部員: 'yasumi.html',
     休み_副将: 'yasumi-admin.html',
@@ -562,6 +574,7 @@ const アイコン表 = {
   'touban-admin.html': ['duty-make', '当番作り', 'var(--accent-dark)'],
   'buin.html': ['roster-make', '名簿', 'var(--accent-dark)'],
   'teire-chief.html': ['care-make', '手入れ作り', 'var(--care)'],
+  'sub-seiri.html': ['roster-make', 'サブ整理', 'var(--care)'],
   'umakyu-group.html': ['asa-check', '馬休G', 'var(--accent-dark)'],
 };
 const アイコン = (url, 上書き) => {

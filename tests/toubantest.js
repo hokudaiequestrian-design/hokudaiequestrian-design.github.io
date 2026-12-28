@@ -913,11 +913,11 @@ G.chiefDeletePlan(C, plan1.id);
     JSON.stringify(全リンク(部員).map((l) => l.題)));
 
   確かめる('チーフ用は投票とまとめるで分かれている',
-    チーフ.groups.length === 2 && チーフ.groups[1].links.length === 1,
+    チーフ.groups.length === 2 && チーフ.groups[1].links.length === 2,
     JSON.stringify(チーフ.groups.map((g) => g.links.length)));
   // 2026-09-15「サブをまとめて直す」は副将の「部員・馬匹管理」に移した。チーフ用からは外す
-  確かめる('チーフ用のまとめるは手入れをまとめるだけ',
-    チーフ.groups[1].links[0].url === V.手入れ_チーフ, JSON.stringify(チーフ.groups[1].links.map((l) => l.url)));
+  確かめる('チーフ用のまとめるは手入れをまとめると、サブ整理（2026-12-28）',
+    チーフ.groups[1].links.map((l) => l.url).join() === [V.手入れ_チーフ, V.サブ整理].join(), JSON.stringify(チーフ.groups[1].links.map((l) => l.url)));
   確かめる('サブをまとめて直すの別ページはもう無い', !('手入れ_サブ' in V) && ![部員, チーフ, 副将].some((x) => URLたち(x).some((u) => /teire-subs/.test(u))));
   確かめる('部員・馬匹管理のURLが出る', V.部員管理 === 'https://hokudaiequestrian-design.github.io/buin.html', V.部員管理);
   確かめる('副将用に部員・馬匹管理が入る', 副将.groups[1].links.some((l) => l.url === V.部員管理 && l.題 === '部員・馬匹管理' && l.鍵 === '副将パスワード'));
@@ -1381,7 +1381,8 @@ G.yasumiSaveConfig(T, { 有給日数: 10, 年度始まり月: 4, 休みを外す
 
   確かめる('サブ整理が無いうちは、チーフの読み込みの 最新のサブ整理 は null',
     G.chiefLoadAll(C).最新のサブ整理 === null, JSON.stringify(G.chiefLoadAll(C).最新のサブ整理));
-  投げるはず('副将のトークンが要る（チーフでは読めない）', () => G.adminLoadSubTerms(C), '有効期限');
+  投げるはず('鍵が要る', () => G.adminLoadSubTerms('c_でたらめ'), '有効期限');
+  確かめる('チーフの鍵でも読める（2026-12-28）', Array.isArray(G.adminLoadSubTerms(C).subTerms));
   投げるはず('開始日が無いと作れない', () => G.adminSaveSubTerm(T, { name: '前期' }), '開始日');
   const s1 = G.adminSaveSubTerm(T, { name: '前期', from: '2030-04-01' });
   確かめる('サブ整理が作れる', !!s1.id && s1.all.subTerms.some((t) => t.id === s1.id && t.from === '2030-04-01'), JSON.stringify(s1.all.subTerms));

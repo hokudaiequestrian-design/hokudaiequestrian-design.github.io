@@ -468,11 +468,11 @@ function 最新の表示() {
   if (!t) {
     $('useLatest').checked = false;
     $('useLatestText').textContent = '最新のサブ整理に合わせる';
-    $('latestHint').textContent = '副将のサブ整理がまだ無いので、チェックしても前の期間からサブを引き継ぎます。';
+    $('latestHint').textContent = 'サブ整理がまだ無いので、チェックしても前の期間からサブを引き継ぎます。';
     return;
   }
   $('useLatestText').textContent = '最新（' + 月日(t.from) + '）のサブ整理に合わせる';
-  $('latestHint').textContent = 'チェックすると、副将のサブ整理' + (t.name ? '「' + t.name + '」' : '') +
+  $('latestHint').textContent = 'チェックすると、サブ整理' + (t.name ? '「' + t.name + '」' : '') +
     'のサブを入れます（その馬のサブが無ければ前の期間から引き継ぎます）。チェックしなければ前の期間から引き継ぎます。';
 }
 
@@ -553,7 +553,7 @@ $('newPlanBtn').addEventListener('click', async () => {
     return void msgIn('termMsg', 'error', 'まず上の「1. 馬を選ぶ」で馬を選んでください。');
   }
   if (!$('fromDate').value) {
-    return void msgIn('termMsg', 'error', '開始日を入れてください。曜日で作るときも入れます（副将のサブ整理を当てるのに使います）。');
+    return void msgIn('termMsg', 'error', '開始日を入れてください。曜日で作るときも入れます（サブ整理を当てるのに使います）。');
   }
   try {
     // サーバの関数は何頭ぶんでも作れる作り。ここからは選んでいる1頭だけを渡す

@@ -1956,6 +1956,13 @@ const HUB = {
             "説明": "担当する馬の期間を作り、◎○×を集めて手入れ表を作ります。",
             "印": "care-make",
             "鍵": "チーフパスワード"
+          },
+          {
+            "url": "sub-seiri.html",
+            "題": "サブ整理",
+            "説明": "馬ごとの基本のサブを、開始日ごとに決めます。",
+            "印": "roster-make",
+            "鍵": "チーフパスワード"
           }
         ]
       }
@@ -2097,6 +2104,7 @@ const アイコン表 = {
   'touban-admin.html': ['duty-make', '当番作り', 'var(--accent-dark)'],
   'buin.html': ['roster-make', '名簿', 'var(--accent-dark)'],
   'teire-chief.html': ['care-make', '手入れ作り', 'var(--care)'],
+  'sub-seiri.html': ['roster-make', 'サブ整理', 'var(--care)'],
   'umakyu-group.html': ['asa-check', '馬休G', 'var(--accent-dark)'],
 };
 const アイコン = (url, 上書き) => {
@@ -2133,7 +2141,7 @@ const API = {
   "当番": "https://bajutsubu-api.hokudai-equestrian.workers.dev/touban",
   "人員表": "https://bajutsubu-api.hokudai-equestrian.workers.dev/jinin"
 };
-const ページの版 = "a4fb2e987075";
+const ページの版 = "35ca347e903f";
 /*
   入口（マイページ）の中身。build.js が入口ページに埋め込む。
 
